@@ -61,18 +61,6 @@ app.use(
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
   })
 );
-// app.use(
-//   cors({
-//     origin: [
-//       "http://localhost:3000",
-//       "http://localhost:5173", // Vite dev server
-//       "https://blog-frontend-psi-beryl.vercel.app",
-//       "*",
-//     ],
-//     credentials: true,
-//     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-//   })
-// );
 
 // Ensure DB connection (important for serverless environments like Vercel)
 app.use(async (req, res, next) => {
@@ -104,22 +92,6 @@ const limiter = rateLimit({
   },
 });
 app.use("/api/", limiter);
-
-// Health check endpoint (مهم جداً لـ Vercel)
-// app.get("/api/health", (req, res) => {
-//   res.json({
-//     status: "ok",
-//     timestamp: new Date().toISOString(),
-//     database: isDbConnected ? "connected" : "disconnected",
-//     environment: process.env.NODE_ENV || "development",
-//   });
-// });
-// app.use(async (req, res, next) => {
-//   if (!isDbConnected && !req.path.includes("/health")) {
-//     await initializeDb();
-//   }
-//   next();
-// });
 
 // router
 app.use("/api/auth", require("./routes/authRoute"));

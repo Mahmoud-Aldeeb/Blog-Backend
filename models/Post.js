@@ -52,6 +52,12 @@ PostSchema.virtual("comments", {
   foreignField: "postId",
   localField: "_id",
 });
+PostSchema.virtual("commentCount", {
+  ref: "Comment", // النموذج المرتبط
+  localField: "_id", // الحقل في Post
+  foreignField: "postId", // الحقل في Comment الذي يشير للـ Post
+  count: true, // هذا مهم! يجلب العدد فقط
+});
 
 const Post = mongoose.model("Post", PostSchema);
 

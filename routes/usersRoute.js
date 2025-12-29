@@ -6,6 +6,7 @@ const {
   getUsersCountCtrl,
   profilePhotoUploadCtrl,
   deleteUserProfileCtrl,
+  getUsersCountCtrlAll,
 } = require("../controllers/usersController");
 const {
   verifyTokenAndAdmin,
@@ -36,5 +37,6 @@ router
 
 // /api/users/count
 router.route("/count").get(verifyTokenAndAdmin, getUsersCountCtrl);
+router.route("/countAll").get(getUsersCountCtrlAll);
 
 module.exports = router;

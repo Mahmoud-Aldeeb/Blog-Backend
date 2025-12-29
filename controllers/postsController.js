@@ -66,15 +66,18 @@ module.exports.getAllPostsCtrl = asyncHandler(async (req, res) => {
       .skip((pageNumber - 1) * POST_PER_PAGE)
       .limit(POST_PER_PAGE)
       .sort({ createdAt: -1 })
-      .populate("user", "-password");
+      .populate("user", "-password")
+      .populate("commentCount");
   } else if (category) {
     posts = await Post.find({ category })
       .sort({ createdAt: -1 })
-      .populate("user", "-password");
+      .populate("user", "-password")
+      .populate("commentCount");
   } else {
     posts = await Post.find()
       .sort({ createdAt: -1 })
-      .populate("user", "-password");
+      .populate("user", "-password")
+      .populate("commentCount");
     console.log(posts);
   }
 
@@ -90,7 +93,8 @@ module.exports.getAllPostsCtrl = asyncHandler(async (req, res) => {
 module.exports.getSinglePostCtrl = asyncHandler(async (req, res) => {
   const post = await Post.findById(req.params.id)
     .populate("user", "-password")
-    .populate("comments");
+    .populate("comments")
+    .populate("commentCount");
   if (!post) return res.status(404).json({ message: "Post not found" });
   res.status(200).json(post);
 });

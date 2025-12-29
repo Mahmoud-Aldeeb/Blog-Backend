@@ -3,6 +3,7 @@ const {
   getAllCommentsCtrl,
   deleteCommentsCtrl,
   updateCommentCtrl,
+  toggleLikeCommentCtrl,
 } = require("../controllers/commentsController");
 const validateObjectId = require("../middlewares/validateObjectId");
 const {
@@ -23,5 +24,10 @@ router
   .route("/:id")
   .delete(validateObjectId, verifyToken, deleteCommentsCtrl)
   .put(validateObjectId, verifyToken, updateCommentCtrl);
+
+// /api/comments/like/:id
+router
+  .route("/like/:id")
+  .put(validateObjectId, verifyToken, toggleLikeCommentCtrl);
 
 module.exports = router;

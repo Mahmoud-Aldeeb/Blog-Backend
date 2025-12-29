@@ -25,8 +25,10 @@ module.exports.createCommentCtrl = asyncHandler(async (req, res) => {
     text: req.body.text,
     user: req.user._id,
     username: profile.username,
+    profilePhoto: profile?.profilePhoto?.url,
   });
   res.status(201).json(comment);
+  console.log(comment);
 });
 
 /**---------------------------------------------------
@@ -94,4 +96,42 @@ module.exports.updateCommentCtrl = asyncHandler(async (req, res) => {
   );
 
   res.status(200).json(updatedComment);
+});
+
+/**---------------------------------------------------
+ * @desc Toggle Like  
+ * @router /api/comments/like/:id
+ * @method PUT
+ * @access private (only owner of the post)
+  -----------------------------------------------------*/
+
+module.exports.toggleLikeCommentCtrl = asyncHandler(async (req, res) => {
+  const loggedInUser = req.user._id;
+  const { id: commentId } = req.params;
+  let comment = await Comment.findById(commentId);
+  if (!comment) return res.status(404).json({ message: "Comment not found" });
+
+  const isCommentAlreadyLiked = comment.likes.find(
+    (user) => user.toString() === loggedInUser.toString()
+  );
+
+  if (isCommentAlreadyLiked) {
+    comment = await Comment.findByIdAndUpdate(
+      commentId,
+      {
+        $pull: { likes: loggedInUser },
+      },
+      { new: true }
+    );
+  } else {
+    comment = await Comment.findByIdAndUpdate(
+      commentId,
+      {
+        $push: { likes: loggedInUser },
+      },
+      { new: true }
+    );
+  }
+
+  res.status(200).json(comment);
 });

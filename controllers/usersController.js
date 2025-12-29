@@ -72,12 +72,16 @@ module.exports.updateUsersProfileCtrl = asyncHandler(async (req, res) => {
 
 /**---------------------------------------------------
  * @desc Get Count Users
- * @router /api/users/count
+ * @router /api/users/countAll
  * @method GET
  * @access private (only admin)
   -----------------------------------------------------*/
 
 module.exports.getUsersCountCtrl = asyncHandler(async (req, res) => {
+  const users = await User.countDocuments();
+  res.status(200).json(users);
+});
+module.exports.getUsersCountCtrlAll = asyncHandler(async (req, res) => {
   const users = await User.countDocuments();
   res.status(200).json(users);
 });

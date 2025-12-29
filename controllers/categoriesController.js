@@ -30,6 +30,18 @@ module.exports.getAllCategoryCtrl = asyncHandler(async (req, res) => {
   const category = await Category.find();
   res.status(200).json(category);
 });
+/**---------------------------------------------------
+ * @desc Get All Category
+ * @router /api/categories/count
+ * @method GET
+ * @access public
+  -----------------------------------------------------*/
+
+module.exports.getCategoryCountCtrl = asyncHandler(async (req, res) => {
+  const category = await Category.countDocuments();
+  res.status(200).json(category);
+  console.log(category);
+});
 
 /**---------------------------------------------------
  * @desc Delete  Category
@@ -42,10 +54,8 @@ module.exports.deleteCategoryCtrl = asyncHandler(async (req, res) => {
   const category = await Category.findById(req.params.id);
   if (!category) return res.status(404).json({ message: "Category not found" });
   await Category.findByIdAndDelete(req.params.id);
-  res
-    .status(200)
-    .json({
-      message: "Category deleted successfully",
-      categoryId: category._id,
-    });
+  res.status(200).json({
+    message: "Category deleted successfully",
+    categoryId: category._id,
+  });
 });
