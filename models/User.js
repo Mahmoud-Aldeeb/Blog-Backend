@@ -22,7 +22,7 @@ const UserSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: true,
+      // required: true,
       trim: true,
       minlenght: 8,
     },
@@ -45,6 +45,22 @@ const UserSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    googleEmail: String,
+    googleName: String,
+    googlePicture: String,
+    authMethod: {
+      type: String,
+      enum: ["local", "google", "both"],
+      default: "local",
+    },
+    lastLogin: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
@@ -52,6 +68,10 @@ const UserSchema = new mongoose.Schema(
     toObject: { virtuals: true },
   }
 );
+
+UserSchema.virtual("fullName").get(function () {
+  return this.googleName || this.username;
+});
 
 // Populate Posts That Belongs To This User when he/she Get his/her Profile
 
@@ -64,11 +84,21 @@ UserSchema.virtual("posts", {
 // Generate Auth Token
 UserSchema.methods.generateAuthToken = function () {
   const token = jwt.sign(
-    { _id: this._id, isAdmin: this.isAdmin },
-    process.env.JWT_SECRET
+    { _id: this._id, isAdmin: this.isAdmin, authMethod: this.authMethod },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
   );
   return token;
 };
+
+// Custom validation لحقل password
+// UserSchema.pre("validate", function (next) {
+//   if (this.authMethod === "local" && !this.password) {
+//     this.invalidate("password", "Password is required for local registration");
+//   }
+
+//   next();
+// });
 
 const User = mongoose.model("User", UserSchema);
 
@@ -114,6 +144,13 @@ function validateNewPassword(obj) {
   return schema.validate(obj);
 }
 
+function validationGoogleAuth(obj) {
+  const schema = Joi.object({
+    googleToken: Joi.string().required().min(100),
+  });
+  return schema.validate(obj);
+}
+
 module.exports = {
   User,
   validationRegisterUser,
@@ -121,4 +158,5 @@ module.exports = {
   validationUpdateUser,
   validateEmail,
   validateNewPassword,
+  validationGoogleAuth,
 };
