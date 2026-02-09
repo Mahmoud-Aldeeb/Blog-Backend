@@ -36,6 +36,7 @@
     "mongoose": "^9.0.0",
     "multer": "^2.0.2",
     "nodemailer": "^7.0.11",
+    "sharp": "^0.34.5",
     "xss-clean-types": "^1.0.2"
   },
   "devDependencies": {

@@ -10,13 +10,21 @@ const {
   toggleLikeCtrl,
 } = require("../controllers/postsController");
 const { verifyToken } = require("../middlewares/verifyToken");
-const photoUpload = require("../middlewares/photoUpload");
+const {
+  photoUpload,
+  handleUploadErrors,
+} = require("../middlewares/photoUpload");
 const validateObjectId = require("../middlewares/validateObjectId");
 
 // /api/posts
 router
   .route("/")
-  .post(verifyToken, photoUpload.single("image"), createPostCtrl)
+  .post(
+    verifyToken,
+    photoUpload.single("image"),
+    handleUploadErrors,
+    createPostCtrl,
+  )
   .get(getAllPostsCtrl);
 
 router.route("/count").get(getPostCountCtrl);
@@ -35,7 +43,7 @@ router
     validateObjectId,
     verifyToken,
     photoUpload.single("image"),
-    updatePostImageCtrl
+    updatePostImageCtrl,
   );
 
 // /api/posts/like/:id

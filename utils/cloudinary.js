@@ -10,10 +10,55 @@ const cloudinaryUploadImage = async (fileToUpload) => {
   try {
     const data = await cloudinary.uploader.upload(fileToUpload, {
       resource_type: "auto",
+      transformation: [
+        {
+          quality: "auto:good",
+          fetch_format: "auto",
+        },
+      ],
+      format: "webp",
+      quality: 80,
+      width: 1200,
+      crop: "limit",
     });
     return data;
   } catch (error) {
+    console.error("Cloudinary upload error:", error);
     throw new Error("Internal Server Error (Cloudinary) ");
+  }
+};
+
+const cloudinaryUploadOptimizedImage = async (fileToUpload, options = {}) => {
+  try {
+    const defaultOptions = {
+      quality: 75,
+      width: 1200,
+      format: "webp",
+      crop: "limit",
+      resource_type: "image",
+    };
+
+    const uploadOptions = { ...defaultOptions, ...options };
+
+    const data = await cloudinary.uploader.upload(fileToUpload, {
+      resource_type: "image",
+      transformation: [
+        {
+          width: uploadOptions.width,
+          crop: uploadOptions.crop,
+          quality: uploadOptions.quality,
+          fetch_format: uploadOptions.format,
+        },
+      ],
+    });
+
+    return {
+      ...data,
+      optimized_url: data.url.replace(/\.(jpg|jpeg|png)$/, ".webp"),
+    };
+  } catch (error) {
+    console.error("Cloudinary optimized upload error:", error);
+    throw error;
   }
 };
 
@@ -36,6 +81,7 @@ const cloudinaryRemoveMultipleImage = async (publicIds) => {
 
 module.exports = {
   cloudinaryUploadImage,
+  cloudinaryUploadOptimizedImage,
   cloudinaryRemoveImage,
   cloudinaryRemoveMultipleImage,
 };

@@ -19,7 +19,7 @@ app.set("trust proxy", 1);
 app.use(express.json());
 
 // Connection to Db
-// connectToDb();
+connectToDb();
 
 // Middlewares
 
@@ -54,12 +54,12 @@ app.use(
 
       return callback(
         new Error(`CORS blocked for origin: ${normalizedOrigin}`),
-        false
+        false,
       );
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  })
+  }),
 );
 
 // Ensure DB connection (important for serverless environments like Vercel)
