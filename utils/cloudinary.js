@@ -54,7 +54,11 @@ const cloudinaryUploadOptimizedImage = async (fileToUpload, options = {}) => {
 
     return {
       ...data,
-      optimized_url: data.url.replace(/\.(jpg|jpeg|png)$/, ".webp"),
+      // use the https delivery URL so covers are not blocked as mixed content
+      optimized_url: (data.secure_url || data.url).replace(
+        /\.(jpg|jpeg|png)$/,
+        ".webp",
+      ),
     };
   } catch (error) {
     console.error("Cloudinary optimized upload error:", error);
