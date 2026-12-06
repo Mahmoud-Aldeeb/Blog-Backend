@@ -16,6 +16,12 @@ const PostSchema = new mongoose.Schema(
       trim: true,
       minlenght: 10,
     },
+    excerpt: {
+      type: String,
+      trim: true,
+      maxlength: 240,
+      default: "",
+    },
     image: {
       type: Object,
       default: {
@@ -66,6 +72,7 @@ function validationCreatePost(obj) {
     title: Joi.string().trim().min(2).max(100).required(),
     description: Joi.string().trim().min(10).required(),
     category: Joi.string().required(),
+    excerpt: Joi.string().trim().max(240).allow(""),
   });
   return schema.validate(obj);
 }
@@ -75,6 +82,7 @@ function validationUpdatePost(obj) {
     title: Joi.string().trim().min(2).max(100),
     description: Joi.string().trim().min(10),
     category: Joi.string(),
+    excerpt: Joi.string().trim().max(240).allow(""),
   });
   return schema.validate(obj);
 }

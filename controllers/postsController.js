@@ -100,6 +100,7 @@ module.exports.createPostCtrl = asyncHandler(async (req, res) => {
     const post = await Post.create({
       title: req.body.title,
       description: req.body.description,
+      excerpt: (req.body.excerpt || "").trim(),
       image: {
         url: result.optimized_url || result.secure_url,
         publicId: result.public_id,
@@ -321,15 +322,18 @@ module.exports.updatePostCtrl = asyncHandler(async (req, res) => {
       .json({ message: "access denied, you are not allowed" });
 
   // 4. update the post
+  const fieldsToUpdate = {
+    title: req.body.title,
+    description: req.body.description,
+    category: req.body.category,
+  };
+  if (typeof req.body.excerpt === "string") {
+    fieldsToUpdate.excerpt = req.body.excerpt.trim();
+  }
+
   const updatedPost = await Post.findByIdAndUpdate(
     req.params.id,
-    {
-      $set: {
-        title: req.body.title,
-        description: req.body.description,
-        category: req.body.category,
-      },
-    },
+    { $set: fieldsToUpdate },
     { new: true },
   ).populate("user", "-password");
 
