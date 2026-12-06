@@ -106,7 +106,7 @@ export const updateComment = async (user: AuthenticatedUser, id: string, body: u
 
   const comment = await commentRepository.findById(id);
   if (!comment) throw ApiError.notFound("Comment not found");
-  if (user._id !== comment.user.toString()) {
+  if (user._id !== comment.user.toString() && !user.isAdmin) {
     throw ApiError.unauthorized("access denied, you are not allowed");
   }
 

@@ -49,6 +49,16 @@ export const listSendsCtrl = asyncHandler(async (_req: Request, res: Response) =
   res.status(200).json({ sends: await newsletterSendService.listSends() });
 });
 
+/** PATCH /api/newsletter/subscribers/:id — admin */
+export const setSubscriberStatusCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await newsletterService.setSubscriberStatus(param(req, "id"), req.body?.status));
+});
+
+/** DELETE /api/newsletter/subscribers/:id — admin */
+export const removeSubscriberCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await newsletterService.removeSubscriber(param(req, "id")));
+});
+
 /** GET /api/newsletter/subscribers?page=1 — admin */
 export const listSubscribersCtrl = asyncHandler(async (req: Request, res: Response) => {
   const { page } = parsePage(query(req, "page"), PER_PAGE);

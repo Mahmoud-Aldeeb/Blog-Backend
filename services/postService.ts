@@ -201,7 +201,7 @@ export const updatePost = async (user: AuthenticatedUser, id: string, body: unkn
 
   const post = await postRepository.findById(id);
   if (!post) throw ApiError.notFound("Post not found");
-  if (user._id !== post.user.toString()) {
+  if (user._id !== post.user.toString() && !user.isAdmin) {
     throw ApiError.unauthorized("access denied, you are not allowed");
   }
 

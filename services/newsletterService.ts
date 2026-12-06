@@ -119,6 +119,44 @@ export const list = async (page: number) => {
   };
 };
 
+const SUBSCRIBER_STATES = ["pending", "confirmed", "unsubscribed"] as const;
+type SubscriberState = (typeof SUBSCRIBER_STATES)[number];
+
+/** Admin: move one address between waiting, confirmed and gone. */
+export const setSubscriberStatus = async (id: string, status: unknown) => {
+  const next = String(status ?? "").trim() as SubscriberState;
+  if (!SUBSCRIBER_STATES.includes(next)) throw ApiError.badRequest("Unknown subscriber state");
+
+  const fields: Record<string, unknown> = { status: next };
+  if (next === "confirmed") {
+    fields.confirmedAt = new Date();
+    fields.unsubscribedAt = null;
+    fields.confirmToken = null;
+  }
+  if (next === "unsubscribed") fields.unsubscribedAt = new Date();
+  if (next === "pending") {
+    fields.confirmedAt = null;
+    fields.unsubscribedAt = null;
+  }
+
+  const row = await subscriberRepository.update(id, fields);
+  if (!row) throw ApiError.notFound("Subscriber not found");
+  return {
+    id,
+    email: row.email,
+    status: row.status,
+    confirmedAt: row.confirmedAt ?? null,
+    unsubscribedAt: row.unsubscribedAt ?? null,
+  };
+};
+
+/** Admin: take one address off the list for good. */
+export const removeSubscriber = async (id: string) => {
+  const row = await subscriberRepository.removeById(id);
+  if (!row) throw ApiError.notFound("Subscriber not found");
+  return { removed: true as const, id, email: row.email };
+};
+
 /** The addresses a send goes to, and the site they came from. */
 export const audience = async () => ({
   emails: await subscriberRepository.confirmedEmails(),

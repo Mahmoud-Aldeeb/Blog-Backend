@@ -36,6 +36,12 @@ export const findPage = (skip: number, limit: number): Promise<SubscriberRow[]> 
     .select("email status createdAt confirmedAt unsubscribedAt")
     .lean<SubscriberRow[]>();
 
+/** Takes one address off the list and hands back the row it removed. */
+export const removeById = (id: Types.ObjectId | string): Promise<SubscriberRow | null> =>
+  Subscriber.findByIdAndDelete(id)
+    .select("email status createdAt confirmedAt unsubscribedAt")
+    .lean<SubscriberRow | null>();
+
 /** Confirmed addresses with the token their mail needs. */
 export const confirmedRows = async () =>
   await Subscriber.find({ status: "confirmed" })
