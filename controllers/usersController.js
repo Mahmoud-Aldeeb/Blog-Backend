@@ -40,7 +40,31 @@ module.exports.getUsersProfileCtrl = asyncHandler(async (req, res) => {
     .populate("posts");
   if (!users) return res.status(404).json({ message: "User not found" });
 
-  res.status(200).json(users);
+  // Replies on this writer's posts: the profile cards show a reply count per
+  // post and the stats row shows the total, so count them here.
+  const postIds = (users.posts || []).map((post) => post._id);
+  const counts = postIds.length
+    ? await Comment.aggregate([
+        { $match: { postId: { $in: postIds } } },
+        { $group: { _id: "$postId", count: { $sum: 1 } } },
+      ])
+    : [];
+  const countByPost = new Map(
+    counts.map((row) => [String(row._id), row.count])
+  );
+
+  const payload = users.toObject();
+  payload.posts = (users.posts || []).map((post) => {
+    const plain = post.toObject();
+    plain.commentCount = countByPost.get(String(post._id)) || 0;
+    return plain;
+  });
+  payload.repliesReceived = payload.posts.reduce(
+    (total, post) => total + post.commentCount,
+    0
+  );
+
+  res.status(200).json(payload);
 });
 
 /**---------------------------------------------------
