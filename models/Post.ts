@@ -1,7 +1,24 @@
-const mongoose = require("mongoose");
-const Joi = require("joi");
+import mongoose, { Schema, type Model, type Types } from "mongoose";
+import Joi from "joi";
 
-const PostSchema = new mongoose.Schema(
+export type PostImage = {
+  url: string;
+  publicId: string | null;
+};
+
+export interface PostDoc {
+  title: string;
+  description: string;
+  excerpt: string;
+  image: PostImage;
+  user: Types.ObjectId;
+  category: string;
+  likes: Types.ObjectId[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const PostSchema = new Schema<PostDoc>(
   {
     title: {
       type: String,
@@ -30,7 +47,7 @@ const PostSchema = new mongoose.Schema(
       },
     },
     user: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
@@ -40,7 +57,7 @@ const PostSchema = new mongoose.Schema(
     },
     likes: [
       {
-        type: mongoose.Schema.Types.ObjectId,
+        type: Schema.Types.ObjectId,
         ref: "User",
       },
     ],
@@ -59,15 +76,15 @@ PostSchema.virtual("comments", {
   localField: "_id",
 });
 PostSchema.virtual("commentCount", {
-  ref: "Comment", // النموذج المرتبط
-  localField: "_id", // الحقل في Post
-  foreignField: "postId", // الحقل في Comment الذي يشير للـ Post
-  count: true, // هذا مهم! يجلب العدد فقط
+  ref: "Comment",
+  localField: "_id",
+  foreignField: "postId",
+  count: true,
 });
 
-const Post = mongoose.model("Post", PostSchema);
+const Post: Model<PostDoc> = mongoose.model("Post", PostSchema);
 
-function validationCreatePost(obj) {
+function validationCreatePost(obj: unknown) {
   const schema = Joi.object({
     title: Joi.string().trim().min(2).max(100).required(),
     description: Joi.string().trim().min(10).required(),
@@ -77,7 +94,7 @@ function validationCreatePost(obj) {
   return schema.validate(obj);
 }
 
-function validationUpdatePost(obj) {
+function validationUpdatePost(obj: unknown) {
   const schema = Joi.object({
     title: Joi.string().trim().min(2).max(100),
     description: Joi.string().trim().min(10),
@@ -87,8 +104,4 @@ function validationUpdatePost(obj) {
   return schema.validate(obj);
 }
 
-module.exports = {
-  Post,
-  validationCreatePost,
-  validationUpdatePost,
-};
+export { Post, validationCreatePost, validationUpdatePost };
