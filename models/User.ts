@@ -1,9 +1,41 @@
-const mongoose = require("mongoose");
-const Joi = require("joi");
-const jwt = require("jsonwebtoken");
-const passwordComplexity = require("joi-password-complexity");
+import mongoose, { Schema, type Model, type Types } from "mongoose";
+import Joi from "joi";
+import jwt from "jsonwebtoken";
+import passwordComplexity from "joi-password-complexity";
 
-const UserSchema = new mongoose.Schema(
+export type ProfilePhoto = {
+  url: string;
+  publicId: string | null;
+};
+
+export type AuthMethod = "local" | "google" | "both";
+
+export interface UserDoc {
+  _id: Types.ObjectId;
+  username: string;
+  email: string;
+  password?: string;
+  profilePhoto: ProfilePhoto;
+  bio?: string;
+  isAdmin: boolean;
+  isAccountVerified: boolean;
+  googleId?: string;
+  googleEmail?: string;
+  googleName?: string;
+  googlePicture?: string;
+  authMethod: AuthMethod;
+  lastLogin?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface UserMethods {
+  generateAuthToken(): string;
+}
+
+export type UserModel = Model<UserDoc, {}, UserMethods>;
+
+const UserSchema = new Schema<UserDoc, UserModel, UserMethods>(
   {
     username: {
       type: String,
@@ -22,7 +54,6 @@ const UserSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      // required: true,
       trim: true,
       minlenght: 8,
     },
@@ -40,7 +71,6 @@ const UserSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-
     isAccountVerified: {
       type: Boolean,
       default: false,
@@ -69,12 +99,12 @@ const UserSchema = new mongoose.Schema(
   }
 );
 
-UserSchema.virtual("fullName").get(function () {
+UserSchema.virtual("fullName").get(function (this: UserDoc) {
   return this.googleName || this.username;
 });
 
-// Populate Posts That Belongs To This User when he/she Get his/her Profile
-
+// Populate the posts that belong to this user when their profile is read.
+// Posts live in their own collection; this stays a virtual, never a stored copy.
 UserSchema.virtual("posts", {
   ref: "Post",
   foreignField: "user",
@@ -82,27 +112,22 @@ UserSchema.virtual("posts", {
 });
 
 // Generate Auth Token
-UserSchema.methods.generateAuthToken = function () {
+UserSchema.methods.generateAuthToken = function (this: UserDoc) {
   const token = jwt.sign(
-    { _id: this._id, isAdmin: this.isAdmin, authMethod: this.authMethod },
-    process.env.JWT_SECRET,
+    {
+      _id: this._id,
+      isAdmin: this.isAdmin,
+      authMethod: this.authMethod,
+    },
+    process.env.JWT_SECRET as string,
     { expiresIn: "7d" }
   );
   return token;
 };
 
-// Custom validation لحقل password
-// UserSchema.pre("validate", function (next) {
-//   if (this.authMethod === "local" && !this.password) {
-//     this.invalidate("password", "Password is required for local registration");
-//   }
+const User = mongoose.model<UserDoc, UserModel>("User", UserSchema);
 
-//   next();
-// });
-
-const User = mongoose.model("User", UserSchema);
-
-function validationRegisterUser(obj) {
+function validationRegisterUser(obj: unknown) {
   const schema = Joi.object({
     username: Joi.string().trim().min(2).max(100).required(),
     email: Joi.string().trim().min(5).max(100).required().email(),
@@ -111,7 +136,7 @@ function validationRegisterUser(obj) {
   return schema.validate(obj);
 }
 
-function validationLoginUser(obj) {
+function validationLoginUser(obj: unknown) {
   const schema = Joi.object({
     email: Joi.string().trim().min(5).max(100).required().email(),
     password: Joi.string().min(8).required(),
@@ -119,7 +144,7 @@ function validationLoginUser(obj) {
   return schema.validate(obj);
 }
 
-function validationUpdateUser(obj) {
+function validationUpdateUser(obj: unknown) {
   const schema = Joi.object({
     username: Joi.string().trim().min(2).max(100).required(),
     password: passwordComplexity(),
@@ -129,7 +154,7 @@ function validationUpdateUser(obj) {
 }
 
 // Validate Email
-function validateEmail(obj) {
+function validateEmail(obj: unknown) {
   const schema = Joi.object({
     email: Joi.string().trim().min(5).max(100).required().email(),
   });
@@ -137,21 +162,21 @@ function validateEmail(obj) {
 }
 
 // Validate New Password
-function validateNewPassword(obj) {
+function validateNewPassword(obj: unknown) {
   const schema = Joi.object({
     password: passwordComplexity().required(),
   });
   return schema.validate(obj);
 }
 
-function validationGoogleAuth(obj) {
+function validationGoogleAuth(obj: unknown) {
   const schema = Joi.object({
     googleToken: Joi.string().required().min(100),
   });
   return schema.validate(obj);
 }
 
-module.exports = {
+export {
   User,
   validationRegisterUser,
   validationLoginUser,
