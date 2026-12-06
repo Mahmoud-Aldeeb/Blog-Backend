@@ -157,3 +157,25 @@ module.exports.toggleLikeCommentCtrl = asyncHandler(async (req, res) => {
 
   res.status(200).json(comment);
 });
+
+const LIKERS_PER_PAGE = 30;
+
+/**---------------------------------------------------
+ * @desc People who liked this comment
+ * @router /api/comments/:id/likes?page=1
+ * @method GET
+ * @access public
+  -----------------------------------------------------*/
+module.exports.getCommentLikersCtrl = asyncHandler(async (req, res) => {
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const item = await Comment.findById(req.params.id).select("likes").lean();
+  if (!item) return res.status(404).json({ message: "Comment not found" });
+  const ids = item.likes || [];
+  const people = await User.find({ _id: { $in: ids } })
+    .select("username profilePhoto bio")
+    .sort({ username: 1 })
+    .skip((page - 1) * LIKERS_PER_PAGE)
+    .limit(LIKERS_PER_PAGE)
+    .lean();
+  res.status(200).json({ total: ids.length, page, people });
+});

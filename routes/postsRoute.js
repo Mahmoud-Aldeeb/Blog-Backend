@@ -8,6 +8,7 @@ const {
   updatePostCtrl,
   updatePostImageCtrl,
   toggleLikeCtrl,
+  getPostLikersCtrl,
 } = require("../controllers/postsController");
 const { verifyToken } = require("../middlewares/verifyToken");
 const {
@@ -45,6 +46,9 @@ router
     photoUpload.single("image"),
     updatePostImageCtrl,
   );
+
+// /api/posts/:id/likes
+router.route("/:id/likes").get(validateObjectId, getPostLikersCtrl);
 
 // /api/posts/like/:id
 router.route("/like/:id").put(validateObjectId, verifyToken, toggleLikeCtrl);

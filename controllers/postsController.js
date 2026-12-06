@@ -12,6 +12,7 @@ const {
   cloudinaryRemoveImage,
 } = require("../utils/cloudinary");
 const { Comment } = require("../models/Comment");
+const { User } = require("../models/User");
 const {
   processImage,
   validateImageSize,
@@ -469,4 +470,26 @@ module.exports.toggleLikeCtrl = asyncHandler(async (req, res) => {
   }
 
   res.status(200).json(post);
+});
+
+const LIKERS_PER_PAGE = 30;
+
+/**---------------------------------------------------
+ * @desc People who liked this post
+ * @router /api/posts/:id/likes?page=1
+ * @method GET
+ * @access public
+  -----------------------------------------------------*/
+module.exports.getPostLikersCtrl = asyncHandler(async (req, res) => {
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const item = await Post.findById(req.params.id).select("likes").lean();
+  if (!item) return res.status(404).json({ message: "Post not found" });
+  const ids = item.likes || [];
+  const people = await User.find({ _id: { $in: ids } })
+    .select("username profilePhoto bio")
+    .sort({ username: 1 })
+    .skip((page - 1) * LIKERS_PER_PAGE)
+    .limit(LIKERS_PER_PAGE)
+    .lean();
+  res.status(200).json({ total: ids.length, page, people });
 });
