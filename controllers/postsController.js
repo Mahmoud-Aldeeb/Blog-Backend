@@ -250,7 +250,12 @@ module.exports.getAllPostsCtrl = asyncHandler(async (req, res) => {
 module.exports.getSinglePostCtrl = asyncHandler(async (req, res) => {
   const post = await Post.findById(req.params.id)
     .populate("user", "-password")
-    .populate("comments")
+    // populate each comment's author so the comment shows the author's current
+    // profile photo instead of the URL copied when the comment was written
+    .populate({
+      path: "comments",
+      populate: { path: "user", select: "username profilePhoto" },
+    })
     .populate("commentCount");
   if (!post) return res.status(404).json({ message: "Post not found" });
   res.status(200).json(post);

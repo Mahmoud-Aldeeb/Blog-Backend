@@ -10,6 +10,10 @@ const {
 const { Post } = require("../models/Post");
 const { Comment } = require("../models/Comment");
 const { cloudinaryRemoveMultipleImage } = require("../utils/cloudinary");
+const {
+  processImage,
+  cleanupTempFiles,
+} = require("../middlewares/imageProcessor");
 
 /**---------------------------------------------------
  * @desc Get All Users Profile
@@ -98,42 +102,53 @@ module.exports.profilePhotoUploadCtrl = asyncHandler(async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ message: "No file uploaded" });
   }
-  // 2. Get the path to the image
-  // const imagePath = path.join(__dirname, `../images/${req.file.filename}`);
-  const imagePath = req.file.path;
 
-  // 3. Upload to cloudinary
-  const result = await cloudinaryUploadImage(imagePath);
-  console.log("result", result);
+  const uploadedPath = req.file.path;
+  let optimizedPath = null;
 
-  // 4. Get the user from DB
-  const user = await User.findById(req.user._id);
-  console.log("user", user);
-  // 5. Delete the old profile photo if exist
-  // if (user.profilePhoto.publicId !== null) {
-  //   await cloudinaryRemoveImage(user.profilePhoto.public_id);
-  // }
-  if (user.profilePhoto.publicId) {
-    await cloudinaryRemoveImage(user.profilePhoto.publicId);
-  }
+  try {
+    // 2. Shrink the photo before it leaves the server (a phone photo is
+    //    several thousand pixels wide; a profile photo needs 800).
+    optimizedPath = await processImage(uploadedPath, {
+      maxWidth: 800,
+      maxHeight: 800,
+      quality: 82,
+    });
 
-  // 6. Change the profilePhoto field in the DB
-  user.profilePhoto = {
-    publicId: result.public_id,
-    url: result.secure_url,
-  };
-  await user.save();
+    // 3. Upload to cloudinary
+    const result = await cloudinaryUploadImage(optimizedPath);
 
-  // 7. Send response to client
-  res.status(200).json({
-    message: "File uploaded successfully",
-    profilePhoto: {
+    // 4. Get the user from DB
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    // 5. Delete the old profile photo, but never let a stale publicId stop
+    //    the new photo from being saved.
+    const oldPublicId = user.profilePhoto && user.profilePhoto.publicId;
+    if (oldPublicId) {
+      try {
+        await cloudinaryRemoveImage(oldPublicId);
+      } catch (error) {
+        console.error("Could not remove the old profile photo:", error.message);
+      }
+    }
+
+    // 6. Change the profilePhoto field in the DB
+    user.profilePhoto = {
       publicId: result.public_id,
       url: result.secure_url,
-    },
-  });
-  // 8. Remove image from the server
-  fs.unlinkSync(imagePath);
+    };
+    await user.save();
+
+    // 7. Send response to client
+    return res.status(200).json({
+      message: "Profile photo updated",
+      profilePhoto: user.profilePhoto,
+    });
+  } finally {
+    // 8. Remove the temporary files, whatever happened above
+    cleanupTempFiles([uploadedPath, optimizedPath]);
+  }
 });
 
 /**---------------------------------------------------
@@ -162,8 +177,13 @@ module.exports.deleteUserProfileCtrl = asyncHandler(async (req, res) => {
   // if (user.profilePhoto.publicId !== null) {
   //   await cloudinaryRemoveImage(user.profilePhoto.publicId);
   // }
-  if (user.profilePhoto.publicId) {
-    await cloudinaryRemoveImage(user.profilePhoto.publicId);
+  const profilePublicId = user.profilePhoto && user.profilePhoto.publicId;
+  if (profilePublicId) {
+    try {
+      await cloudinaryRemoveImage(profilePublicId);
+    } catch (error) {
+      console.error("Could not remove the profile photo:", error.message);
+    }
   }
 
   // 6. Delete user posts & comments @TODO

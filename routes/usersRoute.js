@@ -15,7 +15,7 @@ const {
   verifyTokenAndAuthorization,
 } = require("../middlewares/verifyToken");
 const validateObjectId = require("../middlewares/validateObjectId");
-const { photoUpload } = require("../middlewares/photoUpload");
+const { photoUpload, handleUploadErrors } = require("../middlewares/photoUpload");
 
 // /api/users/profile/
 router.route("/profile").get(verifyTokenAndAdmin, getAllUsersProfileCtrl);
@@ -33,7 +33,12 @@ router
 
 router
   .route("/profile/profile-photo-upload")
-  .post(verifyToken, photoUpload.single("image"), profilePhotoUploadCtrl);
+  .post(
+    verifyToken,
+    photoUpload.single("image"),
+    handleUploadErrors,
+    profilePhotoUploadCtrl,
+  );
 
 // /api/users/count
 router.route("/count").get(verifyTokenAndAdmin, getUsersCountCtrl);
