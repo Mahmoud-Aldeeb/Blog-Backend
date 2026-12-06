@@ -1,0 +1,93 @@
+import { ApiError } from "../domain/errors";
+import type { AuthenticatedUser } from "../domain/dto";
+import * as commentRepository from "../repositories/commentRepository";
+import * as userRepository from "../repositories/userRepository";
+import { validate } from "../validation/validate";
+import { createCommentSchema, updateCommentSchema } from "../validation/schemas";
+
+type CreateCommentInput = {
+  postId: string;
+  text: string;
+  parentId?: string | null;
+};
+
+export const createComment = async (user: AuthenticatedUser, body: unknown) => {
+  const input = validate<CreateCommentInput>(createCommentSchema.validate(body), "text");
+
+  const profile = await userRepository.findById(user._id);
+  if (!profile) throw ApiError.notFound("User not found");
+
+  // A reply must answer a comment on the same post. Replies stay one level
+  // deep: answering a reply attaches to that reply's top-level comment.
+  let parentId = null;
+  let replyToUsername: string | undefined;
+  if (input.parentId) {
+    const parent = await commentRepository.findById(input.parentId);
+    if (!parent) throw ApiError.notFound("Comment to reply to not found");
+    if (parent.postId.toString() !== input.postId) {
+      throw ApiError.badRequest("That comment belongs to a different post");
+    }
+    parentId = parent.parentId || parent._id;
+    replyToUsername = parent.username;
+  }
+
+  return commentRepository.create({
+    postId: input.postId as unknown as import("mongoose").Types.ObjectId,
+    text: input.text,
+    user: user._id as unknown as import("mongoose").Types.ObjectId,
+    username: profile.username,
+    profilePhoto: profile.profilePhoto?.url as unknown as string,
+    parentId,
+    replyToUsername,
+  });
+};
+
+export const listAllComments = () => commentRepository.findAllWithAuthor();
+
+export const deleteComment = async (user: AuthenticatedUser, id: string) => {
+  const comment = await commentRepository.findById(id);
+  if (!comment) throw ApiError.notFound("Comment not found");
+  if (!(user.isAdmin || user._id === comment.user.toString())) {
+    throw ApiError.unauthorized("Unauthorized");
+  }
+
+  await commentRepository.deleteById(id);
+  // Replies go with the comment they answer.
+  await commentRepository.deleteRepliesOf(id);
+  return { message: "Comment deleted successfully", postId: comment._id };
+};
+
+export const updateComment = async (user: AuthenticatedUser, id: string, body: unknown) => {
+  const input = validate<{ text: string }>(updateCommentSchema.validate(body), "text");
+
+  const comment = await commentRepository.findById(id);
+  if (!comment) throw ApiError.notFound("Comment not found");
+  if (user._id !== comment.user.toString()) {
+    throw ApiError.unauthorized("access denied, you are not allowed");
+  }
+
+  return commentRepository.updateText(id, input.text);
+};
+
+export const toggleLike = async (userId: string, commentId: string) => {
+  const comment = await commentRepository.findById(commentId);
+  if (!comment) throw ApiError.notFound("Comment not found");
+
+  const alreadyLiked = comment.likes.some((id) => id.toString() === userId);
+  return alreadyLiked
+    ? commentRepository.pullLike(commentId, userId)
+    : commentRepository.pushLike(commentId, userId);
+};
+
+export const listLikers = async (commentId: string, page: number) => {
+  const comment = await commentRepository.findLikedBy(commentId);
+  if (!comment) throw ApiError.notFound("Comment not found");
+
+  const ids = comment.likes ?? [];
+  const people = await userRepository.findPeopleByIds(
+    ids,
+    (page - 1) * userRepository.PEOPLE_PER_PAGE,
+    userRepository.PEOPLE_PER_PAGE
+  );
+  return { total: ids.length, page, people };
+};

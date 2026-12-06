@@ -1,29 +1,22 @@
 import nodemailer from "nodemailer";
+import { emailCredentials } from "../config/env";
 
-const sendEmail = async (
-  userEmail: string,
-  subject: string,
-  htmlTemplate: string
-): Promise<void> => {
+const sendEmail = async (userEmail: string, subject: string, htmlTemplate: string): Promise<void> => {
   try {
+    const { address, password } = emailCredentials();
     const transporter = nodemailer.createTransport({
       service: "gmail",
-      auth: {
-        user: process.env.APP_EMAIL_ADDRESS,
-        pass: process.env.APP_EMAIL_PASSWORD,
-      },
+      auth: { user: address, pass: password },
     });
 
-    const mailOptions = {
-      from: process.env.APP_EMAIL_ADDRESS,
+    const info = await transporter.sendMail({
+      from: address,
       to: userEmail,
-      subject: subject,
+      subject,
       html: htmlTemplate,
-    };
-
-    const info = await transporter.sendMail(mailOptions);
+    });
     console.log("Email Sent: " + info.response);
-  } catch (error: any) {
+  } catch (error) {
     console.log(error);
     throw new Error("Internal Server Error (nodemailer)");
   }
