@@ -18,14 +18,16 @@
     ]
   },
   "include": [
+    "app.ts",
+    "index.ts",
+    "api/**/*.js",
     "config/**/*.ts",
     "controllers/**/*.ts",
     "middlewares/**/*.ts",
     "models/**/*.ts",
     "routes/**/*.ts",
     "utils/**/*.ts",
-    "types/**/*.ts",
-    "index.ts"
+    "types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
