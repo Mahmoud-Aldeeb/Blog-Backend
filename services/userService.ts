@@ -1,3 +1,4 @@
+import * as bookmarkRepository from "../repositories/bookmarkRepository";
 import * as notificationService from "./notificationService";
 import * as notificationRepository from "../repositories/notificationRepository";
 import bcrypt from "bcryptjs";
@@ -120,6 +121,7 @@ export const deleteAccount = async (id: string) => {
   await postRepository.deleteByAuthor(user._id);
   await commentRepository.deleteByAuthor(user._id);
   await notificationRepository.deleteInvolvingUser(user._id);
+  await bookmarkRepository.deleteByUser(user._id);
   await userRepository.deleteById(id);
   return { message: "User deleted successfully" };
 };

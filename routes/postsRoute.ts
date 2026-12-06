@@ -11,6 +11,9 @@ import {
   getPostLikersCtrl,
   getFollowingFeedCtrl,
   searchPostsCtrl,
+  toggleBookmarkCtrl,
+  listBookmarksCtrl,
+  bookmarkIdsCtrl,
 } from "../controllers/postsController";
 import { verifyToken } from "../middlewares/verifyToken";
 import { photoUpload, handleUploadErrors } from "../middlewares/photoUpload";
@@ -29,8 +32,15 @@ router.route("/count").get(getPostCountCtrl);
 // /api/posts/following
 router.route("/following").get(verifyToken, getFollowingFeedCtrl);
 
+// /api/posts/bookmarks
+router.route("/bookmarks").get(verifyToken, listBookmarksCtrl);
+router.route("/bookmarks/ids").get(verifyToken, bookmarkIdsCtrl);
+
 // /api/posts/search
 router.route("/search").get(searchPostsCtrl);
+
+// /api/posts/:id/bookmark
+router.route("/:id/bookmark").put(validateObjectId, verifyToken, toggleBookmarkCtrl);
 
 // /api/posts/:id
 router

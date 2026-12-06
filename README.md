@@ -109,6 +109,10 @@ All paths are prefixed with `/api`.
 | Method | Path | Access |
 | --- | --- | --- |
 | GET | `/posts?pageNumber=1&category=React` | public, 6 per page |
+| GET | `/posts/search?q=&pageNumber=` | public, title, body or writer name, 6 per page |
+| GET | `/posts/bookmarks?pageNumber=` | logged in, own saved posts, newest save first |
+| GET | `/posts/bookmarks/ids` | logged in, the post ids this reader saved |
+| PUT | `/posts/:id/bookmark` | logged in, saves or unsaves |
 | POST | `/posts` | logged in, multipart `image` |
 | GET | `/posts/count` | public |
 | GET | `/posts/:id` | public, includes comments |

@@ -25,6 +25,21 @@ export const getAllPostsCtrl = asyncHandler(async (req: Request, res: Response) 
   res.status(200).json(posts);
 });
 
+/** PUT /api/posts/:id/bookmark — private, saves or unsaves */
+export const toggleBookmarkCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await postService.toggleBookmark(req.user._id, param(req, "id")));
+});
+
+/** GET /api/posts/bookmarks?pageNumber= — private */
+export const listBookmarksCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await postService.listBookmarks(req.user._id, query(req, "pageNumber")));
+});
+
+/** GET /api/posts/bookmarks/ids — private, which posts this reader saved */
+export const bookmarkIdsCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json({ ids: await postService.bookmarkIds(req.user._id) });
+});
+
 /** GET /api/posts/search?q=&pageNumber= — public */
 export const searchPostsCtrl = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json(

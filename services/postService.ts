@@ -1,3 +1,4 @@
+import * as bookmarkRepository from "../repositories/bookmarkRepository";
 import * as notificationService from "./notificationService";
 import * as notificationRepository from "../repositories/notificationRepository";
 import { ApiError, errorMessage } from "../domain/errors";
@@ -94,6 +95,41 @@ export const searchPosts = async (params: { q?: string; pageNumber?: string }) =
     hasMore: page * FEED_PAGE_SIZE < total,
   };
 };
+
+/** Keeping a post to read again, or letting it go. */
+export const toggleBookmark = async (userId: string, postId: string) => {
+  const post = await postRepository.findByIdLean(postId);
+  if (!post) throw ApiError.notFound("Post not found");
+
+  const existing = await bookmarkRepository.findOne(userId, postId);
+  if (existing) await bookmarkRepository.remove(userId, postId);
+  else await bookmarkRepository.create(userId, postId);
+
+  return {
+    bookmarked: !existing,
+    savedCount: await bookmarkRepository.countForPost(postId),
+  };
+};
+
+/** The posts this reader saved, newest save first, shaped like the feed. */
+export const listBookmarks = async (userId: string, pageNumber?: string) => {
+  const page = Math.max(Number.parseInt(pageNumber ?? "1", 10) || 1, 1);
+  const [rows, total] = await Promise.all([
+    bookmarkRepository.findPage(userId, (page - 1) * FEED_PAGE_SIZE, FEED_PAGE_SIZE),
+    bookmarkRepository.countForUser(userId),
+  ]);
+  // A post that was deleted takes its bookmark with it, but a row that points
+  // at nothing is never rendered.
+  const posts = rows.map((row) => row.post).filter(Boolean) as unknown as LeanPost[];
+  return {
+    page,
+    total,
+    hasMore: page * FEED_PAGE_SIZE < total,
+    results: await decorate(posts),
+  };
+};
+
+export const bookmarkIds = (userId: string) => bookmarkRepository.idsForUser(userId);
 
 export const getPost = async (id: string) => {
   const post = await postRepository.findDetailedById(id);
@@ -214,9 +250,16 @@ export const deletePost = async (user: AuthenticatedUser, id: string) => {
   }
 
   await postRepository.deleteById(id);
-  await mediaService.discardImage(post.image.publicId as string);
   await commentRepository.deleteByPost(post._id);
   await notificationRepository.deleteByPost(post._id);
+  await bookmarkRepository.deleteByPost(post._id);
+  // The post is already gone from the database, so a Cloudinary hiccup must
+  // not leave its comments, notifications and bookmarks behind.
+  try {
+    await mediaService.discardImage(post.image.publicId as string);
+  } catch (error) {
+    console.error("Could not remove the post image:", errorMessage(error));
+  }
   return { message: "Post deleted successfully", postId: post._id };
 };
 
