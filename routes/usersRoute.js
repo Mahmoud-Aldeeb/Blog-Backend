@@ -7,6 +7,11 @@ const {
   profilePhotoUploadCtrl,
   deleteUserProfileCtrl,
   getUsersCountCtrlAll,
+  followUserCtrl,
+  unfollowUserCtrl,
+  followStateCtrl,
+  getFollowersCtrl,
+  getFollowingCtrl,
 } = require("../controllers/usersController");
 const {
   verifyTokenAndAdmin,
@@ -39,6 +44,17 @@ router
     handleUploadErrors,
     profilePhotoUploadCtrl,
   );
+
+// /api/users/profile/:id/followers and /following
+router.route("/profile/:id/followers").get(validateObjectId, getFollowersCtrl);
+router.route("/profile/:id/following").get(validateObjectId, getFollowingCtrl);
+
+// /api/users/follow/:id
+router
+  .route("/follow/:id")
+  .get(validateObjectId, verifyToken, followStateCtrl)
+  .post(validateObjectId, verifyToken, followUserCtrl)
+  .delete(validateObjectId, verifyToken, unfollowUserCtrl);
 
 // /api/users/count
 router.route("/count").get(verifyTokenAndAdmin, getUsersCountCtrl);

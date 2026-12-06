@@ -80,6 +80,12 @@ module.exports.getUsersProfileCtrl = asyncHandler(async (req, res) => {
     0
   );
 
+  // Counts only. The full follow list is served by the followers and
+  // following endpoints, not inside every profile payload.
+  payload.followersCount = await User.countDocuments({ following: users._id });
+  payload.followingCount = (users.following || []).length;
+  delete payload.following;
+
   res.status(200).json(payload);
 });
 
@@ -235,4 +241,98 @@ module.exports.deleteUserProfileCtrl = asyncHandler(async (req, res) => {
 
   // 8. Send a response to the client
   res.status(200).json({ message: "User deleted successfully" });
+});
+
+
+/**---------------------------------------------------
+ * @desc Follow a user
+ * @router /api/users/follow/:id
+ * @method POST
+ * @access private (logged in user)
+  -----------------------------------------------------*/
+module.exports.followUserCtrl = asyncHandler(async (req, res) => {
+  const me = String(req.user._id);
+  if (me === req.params.id) {
+    return res.status(400).json({ message: "You cannot follow yourself" });
+  }
+  const target = await User.findById(req.params.id).select("_id");
+  if (!target) return res.status(404).json({ message: "User not found" });
+
+  await User.updateOne({ _id: me }, { $addToSet: { following: target._id } });
+  const followersCount = await User.countDocuments({ following: target._id });
+  res.status(200).json({ isFollowing: true, followersCount });
+});
+
+/**---------------------------------------------------
+ * @desc Unfollow a user
+ * @router /api/users/follow/:id
+ * @method DELETE
+ * @access private (logged in user)
+  -----------------------------------------------------*/
+module.exports.unfollowUserCtrl = asyncHandler(async (req, res) => {
+  const me = String(req.user._id);
+  const target = await User.findById(req.params.id).select("_id");
+  if (!target) return res.status(404).json({ message: "User not found" });
+
+  await User.updateOne({ _id: me }, { $pull: { following: target._id } });
+  const followersCount = await User.countDocuments({ following: target._id });
+  res.status(200).json({ isFollowing: false, followersCount });
+});
+
+/**---------------------------------------------------
+ * @desc Does the logged in user follow this user
+ * @router /api/users/follow/:id
+ * @method GET
+ * @access private (logged in user)
+  -----------------------------------------------------*/
+module.exports.followStateCtrl = asyncHandler(async (req, res) => {
+  const exists = await User.exists({
+    _id: req.user._id,
+    following: req.params.id,
+  });
+  res.status(200).json({ isFollowing: !!exists });
+});
+
+const PEOPLE_FIELDS = "username profilePhoto bio";
+const PEOPLE_PER_PAGE = 30;
+
+/**---------------------------------------------------
+ * @desc People who follow this user
+ * @router /api/users/profile/:id/followers?page=1
+ * @method GET
+ * @access public
+  -----------------------------------------------------*/
+module.exports.getFollowersCtrl = asyncHandler(async (req, res) => {
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const filter = { following: req.params.id };
+  const [total, people] = await Promise.all([
+    User.countDocuments(filter),
+    User.find(filter)
+      .select(PEOPLE_FIELDS)
+      .sort({ username: 1 })
+      .skip((page - 1) * PEOPLE_PER_PAGE)
+      .limit(PEOPLE_PER_PAGE)
+      .lean(),
+  ]);
+  res.status(200).json({ total, page, people });
+});
+
+/**---------------------------------------------------
+ * @desc People this user follows
+ * @router /api/users/profile/:id/following?page=1
+ * @method GET
+ * @access public
+  -----------------------------------------------------*/
+module.exports.getFollowingCtrl = asyncHandler(async (req, res) => {
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const user = await User.findById(req.params.id).select("following").lean();
+  if (!user) return res.status(404).json({ message: "User not found" });
+  const ids = user.following || [];
+  const people = await User.find({ _id: { $in: ids } })
+    .select(PEOPLE_FIELDS)
+    .sort({ username: 1 })
+    .skip((page - 1) * PEOPLE_PER_PAGE)
+    .limit(PEOPLE_PER_PAGE)
+    .lean();
+  res.status(200).json({ total: ids.length, page, people });
 });

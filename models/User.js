@@ -61,6 +61,14 @@ const UserSchema = new mongoose.Schema(
     lastLogin: {
       type: Date,
     },
+    // Accounts this user follows. Followers are the reverse lookup, so the
+    // two sides can never disagree.
+    following: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
   },
   {
     timestamps: true,
