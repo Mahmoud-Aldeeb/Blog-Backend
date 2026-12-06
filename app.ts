@@ -16,6 +16,7 @@ import commentsRoute from "./routes/commentsRoute";
 import categoriesRoute from "./routes/categoriesRoute";
 import passwordRoute from "./routes/passwordRoute";
 import notificationsRoute from "./routes/notificationsRoute";
+import newsletterRoute from "./routes/newsletterRoute";
 
 /**
  * The Express app, wired but not listening: index.ts starts it locally and the
@@ -74,6 +75,7 @@ app.use("/api/comments", commentsRoute);
 app.use("/api/categories", categoriesRoute);
 app.use("/api/password", passwordRoute);
 app.use("/api/notifications", notificationsRoute);
+app.use("/api/newsletter", newsletterRoute);
 
 app.get("/", (req, res) => {
   res.json({

@@ -149,6 +149,10 @@ Created as a side effect of a like on a post or comment, a comment, a reply and 
 | Method | Path | Access |
 | --- | --- | --- |
 | GET | `/categories` | public |
+| POST | `/newsletter/subscribe` | public, sends a confirmation link, 10 per 15 minutes |
+| GET | `/newsletter/confirm/:token` | public, single use, 24 hours |
+| GET | `/newsletter/unsubscribe/:token` | public, works from any send, repeatable |
+| GET | `/newsletter/subscribers?page=1` | admin, counts by state and the list |
 | GET | `/categories/count` | public |
 | POST | `/categories` | admin |
 | DELETE | `/categories/:id` | admin |
