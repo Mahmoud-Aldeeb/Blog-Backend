@@ -1,0 +1,23 @@
+import rateLimit from "express-rate-limit";
+
+const WINDOW_MS = 15 * 60 * 1000;
+
+/** Generous global budget: this only slows a flood down. */
+export const apiLimiter = rateLimit({
+  windowMs: WINDOW_MS,
+  max: 1000,
+  message: { error: "Too many requests, please try again later." },
+});
+
+/**
+ * Sign-in and password reset get their own, much tighter budget. The global
+ * limiter is deliberately loose, so guessing passwords there would only be
+ * slowed down, not stopped.
+ */
+export const authLimiter = rateLimit({
+  windowMs: WINDOW_MS,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many attempts. Try again in 15 minutes." },
+});
