@@ -31,6 +31,19 @@ export const runBatchCtrl = asyncHandler(async (req: Request, res: Response) => 
   res.status(200).json(await newsletterSendService.runBatch(param(req, "sendId")));
 });
 
+/**
+ * GET /api/newsletter/cron/batch — the scheduled job. Sends one batch for every
+ * unfinished send, so a queue drains without anyone pressing anything.
+ */
+export const cronBatchCtrl = asyncHandler(async (_req: Request, res: Response) => {
+  const open = await newsletterSendService.openSends();
+  const results = [];
+  for (const send of open) {
+    results.push({ sendId: String(send._id), ...(await newsletterSendService.runBatch(String(send._id))) });
+  }
+  res.status(200).json({ runs: results.length, results });
+});
+
 /** GET /api/newsletter/sends — admin, what went out */
 export const listSendsCtrl = asyncHandler(async (_req: Request, res: Response) => {
   res.status(200).json({ sends: await newsletterSendService.listSends() });

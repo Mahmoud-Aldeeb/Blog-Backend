@@ -31,6 +31,9 @@ export const frontendUrl = (): string => {
  * Where mail goes out. Gmail over its service name unless SMTP_HOST is set,
  * which a test or another provider can use without touching the code.
  */
+/** What the scheduler must present to run the newsletter batches. */
+export const cronSecret = (): string => read("CRON_SECRET", "");
+
 export const smtpOverride = (): { host: string; port: number } | null => {
   const host = read("SMTP_HOST", "");
   if (!host) return null;

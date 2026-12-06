@@ -7,8 +7,10 @@ import {
   queueSendCtrl,
   runBatchCtrl,
   listSendsCtrl,
+  cronBatchCtrl,
 } from "../controllers/newsletterController";
 import { subscribeLimiter } from "../config/rateLimiters";
+import cronAuth from "../middlewares/cronAuth";
 import { verifyTokenAndAdmin } from "../middlewares/verifyToken";
 
 const router = Router();
@@ -25,6 +27,9 @@ router.route("/unsubscribe/:token").get(unsubscribeCtrl);
 // /api/newsletter/send/:postId and /api/newsletter/send/:sendId/batch
 router.route("/send/:postId").post(verifyTokenAndAdmin, queueSendCtrl);
 router.route("/send/:sendId/batch").post(verifyTokenAndAdmin, runBatchCtrl);
+
+// /api/newsletter/cron/batch — called by the scheduler with the cron secret
+router.route("/cron/batch").get(cronAuth, cronBatchCtrl);
 
 // /api/newsletter/sends
 router.route("/sends").get(verifyTokenAndAdmin, listSendsCtrl);

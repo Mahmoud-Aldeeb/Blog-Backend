@@ -11,5 +11,11 @@
       "destination": "/api/index"
     }
   ],
-  "installCommand": "npm ci --include=dev"
+  "installCommand": "npm ci --include=dev",
+  "crons": [
+    {
+      "path": "/api/newsletter/cron/batch",
+      "schedule": "*/15 * * * *"
+    }
+  ]
 }

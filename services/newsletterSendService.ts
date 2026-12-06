@@ -89,3 +89,6 @@ export const runBatch = async (sendId: string) => {
 };
 
 export const listSends = (limit = 20) => sendRepository.findSends(limit);
+
+/** Sends that still have addresses waiting, oldest first. */
+export const openSends = (limit = 5) => sendRepository.findOpen(limit);
