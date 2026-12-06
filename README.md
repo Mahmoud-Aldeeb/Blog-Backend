@@ -153,6 +153,9 @@ Created as a side effect of a like on a post or comment, a comment, a reply and 
 | GET | `/newsletter/confirm/:token` | public, single use, 24 hours |
 | GET | `/newsletter/unsubscribe/:token` | public, works from any send, repeatable |
 | GET | `/newsletter/subscribers?page=1` | admin, counts by state and the list |
+| POST | `/newsletter/send/:postId` | admin, queues a post for the confirmed list |
+| POST | `/newsletter/send/:sendId/batch` | admin, sends the next 20, safe to repeat |
+| GET | `/newsletter/sends` | admin, what went out and how it ended |
 | GET | `/categories/count` | public |
 | POST | `/categories` | admin |
 | DELETE | `/categories/:id` | admin |

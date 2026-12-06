@@ -71,6 +71,30 @@ export const commentNotificationEmail = (input: {
     </div>`,
 });
 
+/** One post, sent to the list: the opening of it, a link, and a way out. */
+export const postNewsletterEmail = (input: {
+  title: string;
+  description: string;
+  imageUrl?: string;
+  postLink: string;
+  unsubscribeLink: string;
+}): { subject: string; html: string } => ({
+  subject: input.title,
+  html: `
+    <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1b1b1b">
+      <p style="font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#5b5b5b">New post</p>
+      <h1 style="font-size:22px;line-height:1.3;margin:0 0 12px">${input.title}</h1>
+      ${input.imageUrl ? `<p style="margin:0 0 16px"><img src="${input.imageUrl}" alt="" style="width:100%;max-width:560px;border-radius:10px"></p>` : ""}
+      <p>${input.description.slice(0, 280)}${input.description.length > 280 ? "..." : ""}</p>
+      <p><a href="${input.postLink}" style="display:inline-block;padding:10px 18px;border-radius:999px;background:#0E5C4A;color:#fff;text-decoration:none">Read the post</a></p>
+      <p style="color:#5b5b5b;font-size:12px;margin-top:26px">
+        You get these because you confirmed a subscription.
+        <a href="${input.unsubscribeLink}" style="color:#5b5b5b">Leave the list</a>.
+      </p>
+      <p style="color:#5b5b5b;font-size:12px">Blog - Cairo, Egypt</p>
+    </div>`,
+});
+
 export const confirmationEmail = (link: string): { subject: string; html: string } => ({
   subject: "Confirm your subscription to Blog",
   html: `

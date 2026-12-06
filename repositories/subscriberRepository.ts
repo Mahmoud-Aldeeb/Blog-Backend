@@ -36,6 +36,12 @@ export const findPage = (skip: number, limit: number): Promise<SubscriberRow[]> 
     .select("email status createdAt confirmedAt unsubscribedAt")
     .lean<SubscriberRow[]>();
 
+/** Confirmed addresses with the token their mail needs. */
+export const confirmedRows = async () =>
+  await Subscriber.find({ status: "confirmed" })
+    .select("email unsubscribeToken")
+    .lean<{ email: string; unsubscribeToken: string }[]>();
+
 /** Every address a send should go to. */
 export const confirmedEmails = async (): Promise<string[]> =>
   (await Subscriber.find({ status: "confirmed" }).select("email").lean()).map((row) => row.email);

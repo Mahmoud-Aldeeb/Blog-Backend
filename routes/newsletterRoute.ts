@@ -4,6 +4,9 @@ import {
   listSubscribersCtrl,
   subscribeCtrl,
   unsubscribeCtrl,
+  queueSendCtrl,
+  runBatchCtrl,
+  listSendsCtrl,
 } from "../controllers/newsletterController";
 import { subscribeLimiter } from "../config/rateLimiters";
 import { verifyTokenAndAdmin } from "../middlewares/verifyToken";
@@ -18,6 +21,13 @@ router.route("/confirm/:token").get(confirmCtrl);
 
 // /api/newsletter/unsubscribe/:token
 router.route("/unsubscribe/:token").get(unsubscribeCtrl);
+
+// /api/newsletter/send/:postId and /api/newsletter/send/:sendId/batch
+router.route("/send/:postId").post(verifyTokenAndAdmin, queueSendCtrl);
+router.route("/send/:sendId/batch").post(verifyTokenAndAdmin, runBatchCtrl);
+
+// /api/newsletter/sends
+router.route("/sends").get(verifyTokenAndAdmin, listSendsCtrl);
 
 // /api/newsletter/subscribers
 router.route("/subscribers").get(verifyTokenAndAdmin, listSubscribersCtrl);
