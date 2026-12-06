@@ -1,61 +1,24 @@
+import type { Request, Response } from "express";
 import asyncHandler from "../utils/asyncHandler";
-import { Category, validationCreateCategory } from "../models/Category";
+import { param } from "../utils/params";
+import * as categoryService from "../services/categoryService";
 
-/**---------------------------------------------------
- * @desc Create New Category
- * @router /api/categories
- * @method POST
- * @access private (only admin)
-  -----------------------------------------------------*/
-
-export const createCategoryCtrl = asyncHandler(async (req, res) => {
-  const { error } = validationCreateCategory(req.body);
-  if (error) return res.status(400).send(error.details[0].message);
-
-  const category = await Category.create({
-    title: req.body.title,
-    user: req.user._id,
-  });
-  res.status(201).json(category);
+/** POST /api/categories — admin */
+export const createCategoryCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(201).json(await categoryService.createCategory(req.user, req.body));
 });
 
-/**---------------------------------------------------
- * @desc Get All Category
- * @router /api/categories
- * @method GET
- * @access public
-  -----------------------------------------------------*/
-
-export const getAllCategoryCtrl = asyncHandler(async (req, res) => {
-  const category = await Category.find();
-  res.status(200).json(category);
-});
-/**---------------------------------------------------
- * @desc Get All Category
- * @router /api/categories/count
- * @method GET
- * @access public
-  -----------------------------------------------------*/
-
-export const getCategoryCountCtrl = asyncHandler(async (req, res) => {
-  const category = await Category.countDocuments();
-  res.status(200).json(category);
-  console.log(category);
+/** GET /api/categories — public */
+export const getAllCategoryCtrl = asyncHandler(async (_req: Request, res: Response) => {
+  res.status(200).json(await categoryService.listCategories());
 });
 
-/**---------------------------------------------------
- * @desc Delete  Category
- * @router /api/categories/:id
- * @method Delete
- * @access private (only admin)
-  -----------------------------------------------------*/
+/** GET /api/categories/count — public */
+export const getCategoryCountCtrl = asyncHandler(async (_req: Request, res: Response) => {
+  res.status(200).json(await categoryService.countCategories());
+});
 
-export const deleteCategoryCtrl = asyncHandler(async (req, res) => {
-  const category = await Category.findById(req.params.id);
-  if (!category) return res.status(404).json({ message: "Category not found" });
-  await Category.findByIdAndDelete(req.params.id);
-  res.status(200).json({
-    message: "Category deleted successfully",
-    categoryId: category._id,
-  });
+/** DELETE /api/categories/:id — admin */
+export const deleteCategoryCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await categoryService.deleteCategory(param(req, "id")));
 });

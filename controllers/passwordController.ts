@@ -1,125 +1,21 @@
+import type { Request, Response } from "express";
 import asyncHandler from "../utils/asyncHandler";
-import bcrypt from "bcryptjs";
-import { User, validateEmail, validateNewPassword } from "../models/User";
-import VerificationToken from "../models/VerificationToken";
-import crypto from "crypto";
-import sendEmail from "../utils/sendEmail";
+import { param } from "../utils/params";
+import * as passwordService from "../services/passwordService";
 
-const getFrontendUrl = () => {
-  const url = process.env.FRONTEND_URL || "http://localhost:3000";
-  return url.endsWith("/") ? url.slice(0, -1) : url;
-};
-
-/**-----------------------------------------------
- * @desc    Send Reset Password Link
- * @route   /api/password/reset-password-link
- * @method  POST
- * @access  public
-------------------------------------------------*/
-
-export const sendResetPasswordLinkCtrl = asyncHandler(async (req, res) => {
-  // 1. Validation
-  const { error } = validateEmail(req.body);
-  if (error) {
-    return res.status(400).json({ message: error.details[0].message });
-  }
-
-  // 2. Get the user from DB by email
-  const user = await User.findOne({ email: req.body.email });
-  if (!user) {
-    return res
-      .status(404)
-      .json({ message: "User with given email does not exist!" });
-  }
-
-  await VerificationToken.deleteMany({ userId: user._id });
-  // 3. Creating VerificationToken
-  let verificationToken = await VerificationToken.findOne({ userId: user._id });
-  if (!verificationToken) {
-    verificationToken = new VerificationToken({
-      userId: user._id,
-      token: crypto.randomBytes(32).toString("hex"),
-    });
-    await verificationToken.save();
-  }
-
-  // 4. Creating link
-  const link = `${getFrontendUrl()}/reset-password/${user._id}/${
-    verificationToken.token
-  }`;
-  // 5. Creating HTML template
-  const htmlTemplate = `<a href="${link}">Click here to reset your password</a>`;
-  // 6. Sending Email
-  await sendEmail(user.email, "Reset Password", htmlTemplate);
-  // 7. Response to the client
-  res.status(200).json({
-    message: "Password reset link sent to your email, Please check your inbox",
-  });
+/** POST /api/password/reset-password-link — public */
+export const sendResetPasswordLinkCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await passwordService.sendResetLink(req.body));
 });
 
-/**-----------------------------------------------
- * @desc    Get Reset Password Link
- * @route   /api/password/reset-password/:userId/:token
- * @method  GET
- * @access  public
-------------------------------------------------*/
-export const getResetPasswordLinkCtrl = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.userId);
-  if (!user) {
-    return res.status(400).json({ message: "invalid link" });
-  }
-
-  const verificationToken = await VerificationToken.findOne({
-    userId: user._id,
-    token: req.params.token,
-  });
-  if (!verificationToken) {
-    return res.status(400).json({ message: "invalid link" });
-  }
-
-  res.status(200).json({ message: "Valid url" });
+/** GET /api/password/reset-password/:userId/:token — public */
+export const getResetPasswordLinkCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await passwordService.checkResetLink(param(req, "userId"), param(req, "token")));
 });
 
-/**-----------------------------------------------
- * @desc    Reset Password
- * @route   /api/password/reset-password/:userId/:token
- * @method  POST
- * @access  public
-------------------------------------------------*/
-export const resetPasswordCtrl = asyncHandler(async (req, res) => {
-  const { error } = validateNewPassword(req.body);
-  if (error) {
-    return res.status(400).json({ message: error.details[0].message });
-  }
-
-  const user = await User.findById(req.params.userId);
-  if (!user) {
-    return res.status(400).json({ message: "invalid link" });
-  }
-
-  const verificationToken = await VerificationToken.findOne({
-    userId: user._id,
-    token: req.params.token,
-  });
-  if (!verificationToken) {
-    return res.status(400).json({ message: "invalid link" });
-  }
-
-  if (!user.isAccountVerified) {
-    user.isAccountVerified = true;
-  }
-
-  const salt = await bcrypt.genSalt(10);
-  const hashedPassword = await bcrypt.hash(req.body.password, salt);
-
-  user.password = hashedPassword;
-  await user.save();
-  // await verificationToken.remove();
-  await VerificationToken.deleteOne({
-    _id: verificationToken._id,
-  });
-
+/** POST /api/password/reset-password/:userId/:token — public */
+export const resetPasswordCtrl = asyncHandler(async (req: Request, res: Response) => {
   res
     .status(200)
-    .json({ message: "Password reset successfully, please log in" });
+    .json(await passwordService.resetPassword(param(req, "userId"), param(req, "token"), req.body));
 });

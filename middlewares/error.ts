@@ -1,4 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
+import { ApiError } from "../domain/errors";
+import { isProduction } from "../config/env";
 
 type HttpError = Error & {
   type?: string;
@@ -6,28 +8,39 @@ type HttpError = Error & {
   statusCode?: number;
 };
 
-// Not Found Middleware
-const notFound = (req: Request, res: Response, next: NextFunction): void => {
-  const error = new Error(`Not Found - ${req.originalUrl}`);
+/** Anything that fell through the routes. */
+export const notFound = (req: Request, res: Response, next: NextFunction): void => {
   res.status(404);
-  next(error);
+  next(new Error(`Not Found - ${req.originalUrl}`));
 };
 
-// Error Handler Middleware
-// Always answer with JSON that carries a message the client can show, so an
-// upload that fails never reaches the user as a silent no-op.
-const errorHandler = (
-  err: HttpError,
+/**
+ * One place that answers every failure. Errors thrown as ApiError already know
+ * their status and body; everything else keeps the older behaviour: the status
+ * set on the response if any, the error message, and a stack outside production.
+ */
+export const errorHandler = (
+  err: HttpError | ApiError,
   _req: Request,
   res: Response,
   next: NextFunction
 ): void => {
-  if (res.headersSent) return next(err);
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
 
-  const isTooLarge =
-    err.type === "entity.too.large" ||
-    err.status === 413 ||
-    err.statusCode === 413;
+  if (err instanceof ApiError) {
+    if (err.format === "text") {
+      res.status(err.status).send(err.message);
+      return;
+    }
+    res.status(err.status).json({ message: err.message, ...err.extra });
+    return;
+  }
+
+  // A body over the platform limit arrives as a parser error, not an ApiError.
+  const isTooLarge = err.type === "entity.too.large" || err.status === 413 || err.statusCode === 413;
 
   const statusCode = isTooLarge
     ? 413
@@ -39,8 +52,6 @@ const errorHandler = (
     message: isTooLarge
       ? "That photo is too large. Please choose one under 4 MB."
       : err.message || "Something went wrong on the server.",
-    stack: process.env.NODE_ENV === "production" ? null : err.stack,
+    stack: isProduction() ? null : err.stack,
   });
 };
-
-export { notFound, errorHandler };

@@ -1,31 +1,43 @@
-const router = require("express").Router();
-import { getAllUsersProfileCtrl, getUsersProfileCtrl, updateUsersProfileCtrl, getUsersCountCtrl, profilePhotoUploadCtrl, deleteUserProfileCtrl, getUsersCountCtrlAll, followUserCtrl, unfollowUserCtrl, followStateCtrl, getFollowersCtrl, getFollowingCtrl } from "../controllers/usersController";
-import { verifyTokenAndAdmin, verifyTokenAndOnlyUser, verifyToken, verifyTokenAndAuthorization } from "../middlewares/verifyToken";
+import { Router } from "express";
+import {
+  getAllUsersProfileCtrl,
+  getUsersProfileCtrl,
+  updateUsersProfileCtrl,
+  getUsersCountCtrl,
+  profilePhotoUploadCtrl,
+  deleteUserProfileCtrl,
+  getUsersCountCtrlAll,
+  followUserCtrl,
+  unfollowUserCtrl,
+  followStateCtrl,
+  getFollowersCtrl,
+  getFollowingCtrl,
+} from "../controllers/usersController";
+import {
+  verifyTokenAndAdmin,
+  verifyTokenAndOnlyUser,
+  verifyToken,
+  verifyTokenAndAuthorization,
+} from "../middlewares/verifyToken";
 import validateObjectId from "../middlewares/validateObjectId";
 import { photoUpload, handleUploadErrors } from "../middlewares/photoUpload";
 
-// /api/users/profile/
-router.route("/profile").get(verifyTokenAndAdmin, getAllUsersProfileCtrl);
+const router = Router();
 
-// /api/users/profile/:id
-router.route("/profile/:id").get(validateObjectId, getUsersProfileCtrl);
+// /api/users/profile
+router.route("/profile").get(verifyTokenAndAdmin, getAllUsersProfileCtrl);
 
 // /api/users/profile/:id
 router
   .route("/profile/:id")
+  .get(validateObjectId, getUsersProfileCtrl)
   .put(validateObjectId, verifyTokenAndOnlyUser, updateUsersProfileCtrl)
   .delete(validateObjectId, verifyTokenAndAuthorization, deleteUserProfileCtrl);
 
 // /api/users/profile/profile-photo-upload
-
 router
   .route("/profile/profile-photo-upload")
-  .post(
-    verifyToken,
-    photoUpload.single("image"),
-    handleUploadErrors,
-    profilePhotoUploadCtrl,
-  );
+  .post(verifyToken, photoUpload.single("image"), handleUploadErrors, profilePhotoUploadCtrl);
 
 // /api/users/profile/:id/followers and /following
 router.route("/profile/:id/followers").get(validateObjectId, getFollowersCtrl);

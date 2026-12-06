@@ -1,177 +1,37 @@
+import type { Request, Response } from "express";
 import asyncHandler from "../utils/asyncHandler";
-import { Comment, validationCreateComment, validationUpdateComment } from "../models/Comment";
-import { User } from "../models/User";
-import { Post } from "../models/Post";
+import { param, query } from "../utils/params";
+import * as commentService from "../services/commentService";
+import { parsePage } from "../domain/dto";
+import { PEOPLE_PER_PAGE } from "../repositories/userRepository";
 
-/**---------------------------------------------------
- * @desc Create New Comment
- * @router /api/comments
- * @method POST
- * @access private (only logged in user)
-  -----------------------------------------------------*/
-
-export const createCommentCtrl = asyncHandler(async (req, res) => {
-  const { error } = validationCreateComment(req.body);
-  if (error) return res.status(400).send(error.details[0].message);
-
-  const profile = await User.findById(req.user._id);
-
-  // A reply must answer a comment on the same post. Replies stay one level
-  // deep: answering a reply attaches to that reply's top-level comment.
-  let parentId = null;
-  let replyToUsername;
-  if (req.body.parentId) {
-    const parent = await Comment.findById(req.body.parentId);
-    if (!parent) {
-      return res.status(404).json({ message: "Comment to reply to not found" });
-    }
-    if (parent.postId.toString() !== req.body.postId) {
-      return res
-        .status(400)
-        .json({ message: "That comment belongs to a different post" });
-    }
-    parentId = parent.parentId || parent._id;
-    replyToUsername = parent.username;
-  }
-
-  const comment = await Comment.create({
-    postId: req.body.postId,
-    text: req.body.text,
-    user: req.user._id,
-    username: profile!.username,
-    profilePhoto: profile?.profilePhoto?.url,
-    parentId,
-    replyToUsername,
-  });
-  res.status(201).json(comment);
-  console.log(comment);
+/** POST /api/comments — private */
+export const createCommentCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(201).json(await commentService.createComment(req.user, req.body));
 });
 
-/**---------------------------------------------------
- * @desc Get All Comments
- * @router /api/comments
- * @method GET
- * @access private (only admin)
-  -----------------------------------------------------*/
-
-export const getAllCommentsCtrl = asyncHandler(async (req, res) => {
-  const comments = await Comment.find().populate("user", "-password");
-  res.status(200).json(comments);
+/** GET /api/comments — admin */
+export const getAllCommentsCtrl = asyncHandler(async (_req: Request, res: Response) => {
+  res.status(200).json(await commentService.listAllComments());
 });
 
-/**---------------------------------------------------
- * @desc Delete Comments
- * @router /api/comments/:id
- * @method DELETE
- * @access private (only admin or owner of the comment)
-  -----------------------------------------------------*/
-
-export const deleteCommentsCtrl = asyncHandler(async (req, res) => {
-  const comments = await Comment.findById(req.params.id);
-  if (!comments) return res.status(404).json({ message: "Comment not found" });
-
-  if (req.user.isAdmin || req.user._id == comments.user.toString()) {
-    await Comment.findByIdAndDelete(req.params.id);
-    // Replies go with the comment they answer.
-    await Comment.deleteMany({ parentId: req.params.id });
-    res
-      .status(200)
-      .json({ message: "Comment deleted successfully", postId: comments._id });
-  } else {
-    res.status(401).json({ message: "Unauthorized" });
-  }
+/** DELETE /api/comments/:id — owner or admin */
+export const deleteCommentsCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await commentService.deleteComment(req.user, param(req, "id")));
 });
 
-/**---------------------------------------------------
- * @desc Update Comment
- * @router /api/comments/:id
- * @method PUT
- * @access private (only owner of the comment)
-  -----------------------------------------------------*/
-
-export const updateCommentCtrl = asyncHandler(async (req, res) => {
-  const { error } = validationUpdateComment(req.body);
-  if (error) return res.status(400).send(error.details[0].message);
-
-  const comment = await Comment.findById(req.params.id);
-  if (!comment) {
-    return res.status(404).json({ message: "Comment not found" });
-  }
-
-  if (req.user._id !== comment.user.toString()) {
-    return res
-      .status(401)
-      .json({ message: "access denied, you are not allowed" });
-  }
-  const updatedComment = await Comment.findByIdAndUpdate(
-    req.params.id,
-    {
-      $set: {
-        text: req.body.text,
-      },
-    },
-    { new: true }
-  );
-
-  res.status(200).json(updatedComment);
+/** PUT /api/comments/:id — owner */
+export const updateCommentCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await commentService.updateComment(req.user, param(req, "id"), req.body));
 });
 
-/**---------------------------------------------------
- * @desc Toggle Like  
- * @router /api/comments/like/:id
- * @method PUT
- * @access private (only owner of the post)
-  -----------------------------------------------------*/
-
-export const toggleLikeCommentCtrl = asyncHandler(async (req, res) => {
-  const loggedInUser = req.user._id;
-  const { id: commentId } = req.params;
-  let comment = await Comment.findById(commentId);
-  if (!comment) return res.status(404).json({ message: "Comment not found" });
-
-  const isCommentAlreadyLiked = comment.likes.find(
-    (user) => user.toString() === loggedInUser.toString()
-  );
-
-  if (isCommentAlreadyLiked) {
-    comment = await Comment.findByIdAndUpdate(
-      commentId,
-      {
-        $pull: { likes: loggedInUser },
-      },
-      { new: true }
-    );
-  } else {
-    comment = await Comment.findByIdAndUpdate(
-      commentId,
-      {
-        $push: { likes: loggedInUser },
-      },
-      { new: true }
-    );
-  }
-
-  res.status(200).json(comment);
+/** PUT /api/comments/like/:id — private */
+export const toggleLikeCommentCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await commentService.toggleLike(req.user._id, param(req, "id")));
 });
 
-const LIKERS_PER_PAGE = 30;
-
-/**---------------------------------------------------
- * @desc People who liked this comment
- * @router /api/comments/:id/likes?page=1
- * @method GET
- * @access public
-  -----------------------------------------------------*/
-export const getCommentLikersCtrl = asyncHandler(async (req, res) => {
-  const page = Math.max(parseInt(req.query.page as string, 10) || 1, 1);
-  const item = await Comment.findById(req.params.id).select("likes").lean();
-  if (!item) return res.status(404).json({ message: "Comment not found" });
-  const ids = item.likes || [];
-  const people = await User.find({ _id: { $in: ids } })
-    .select("username profilePhoto bio")
-    .sort({ username: 1 })
-    .skip((page - 1) * LIKERS_PER_PAGE)
-    .limit(LIKERS_PER_PAGE)
-    .lean();
-  res.status(200).json({ total: ids.length, page, people });
+/** GET /api/comments/:id/likes — public */
+export const getCommentLikersCtrl = asyncHandler(async (req: Request, res: Response) => {
+  const { page } = parsePage(query(req, "page"), PEOPLE_PER_PAGE);
+  res.status(200).json(await commentService.listLikers(param(req, "id"), page));
 });

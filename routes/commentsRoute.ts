@@ -1,14 +1,19 @@
-import { createCommentCtrl, getAllCommentsCtrl, deleteCommentsCtrl, updateCommentCtrl, toggleLikeCommentCtrl, getCommentLikersCtrl } from "../controllers/commentsController";
+import { Router } from "express";
+import {
+  createCommentCtrl,
+  getAllCommentsCtrl,
+  deleteCommentsCtrl,
+  updateCommentCtrl,
+  toggleLikeCommentCtrl,
+  getCommentLikersCtrl,
+} from "../controllers/commentsController";
 import validateObjectId from "../middlewares/validateObjectId";
 import { verifyToken, verifyTokenAndAdmin } from "../middlewares/verifyToken";
 
-const router = require("express").Router();
+const router = Router();
 
 // /api/comments
-router
-  .route("/")
-  .post(verifyToken, createCommentCtrl)
-  .get(verifyTokenAndAdmin, getAllCommentsCtrl);
+router.route("/").post(verifyToken, createCommentCtrl).get(verifyTokenAndAdmin, getAllCommentsCtrl);
 
 // /api/comments/:id
 router
@@ -20,8 +25,6 @@ router
 router.route("/:id/likes").get(validateObjectId, getCommentLikersCtrl);
 
 // /api/comments/like/:id
-router
-  .route("/like/:id")
-  .put(validateObjectId, verifyToken, toggleLikeCommentCtrl);
+router.route("/like/:id").put(validateObjectId, verifyToken, toggleLikeCommentCtrl);
 
 export default router;

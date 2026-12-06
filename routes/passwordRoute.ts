@@ -1,5 +1,11 @@
-const router = require("express").Router();
-import { sendResetPasswordLinkCtrl, getResetPasswordLinkCtrl, resetPasswordCtrl } from "../controllers/passwordController";
+import { Router } from "express";
+import {
+  sendResetPasswordLinkCtrl,
+  getResetPasswordLinkCtrl,
+  resetPasswordCtrl,
+} from "../controllers/passwordController";
+
+const router = Router();
 
 // /api/password/reset-password-link
 router.post("/reset-password-link", sendResetPasswordLinkCtrl);

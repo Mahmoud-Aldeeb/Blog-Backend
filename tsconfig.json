@@ -24,7 +24,11 @@
     "models/**/*.ts",
     "routes/**/*.ts",
     "utils/**/*.ts",
-    "types/**/*.ts"
+    "types/**/*.ts",
+    "domain/**/*.ts",
+    "repositories/**/*.ts",
+    "services/**/*.ts",
+    "validation/**/*.ts"
   ],
   "exclude": [
     "node_modules",
