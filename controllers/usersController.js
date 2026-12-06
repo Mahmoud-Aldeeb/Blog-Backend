@@ -24,7 +24,23 @@ const {
 
 module.exports.getAllUsersProfileCtrl = asyncHandler(async (req, res) => {
   const users = await User.find().select("-password");
-  res.status(200).json(users);
+
+  // User.posts is not kept in sync when posts are written, so count the posts
+  // themselves. The admin table shows this number next to each user.
+  const counts = await Post.aggregate([
+    { $group: { _id: "$user", count: { $sum: 1 } } },
+  ]);
+  const countByUser = new Map(
+    counts.map((row) => [String(row._id), row.count])
+  );
+
+  const payload = users.map((user) => {
+    const plain = user.toObject();
+    plain.postsCount = countByUser.get(String(user._id)) || 0;
+    return plain;
+  });
+
+  res.status(200).json(payload);
 });
 
 /**---------------------------------------------------
