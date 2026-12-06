@@ -7,6 +7,11 @@ export interface CommentDoc {
   text: string;
   username: string;
   profilePhoto?: string;
+  // Set on a reply: the top-level comment it hangs under. Replies stay one
+  // level deep, so a reply to a reply points at the same top-level comment.
+  parentId?: Types.ObjectId | null;
+  // Who a reply is addressed to, shown when it answers another reply.
+  replyToUsername?: string;
   likes: Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
@@ -36,6 +41,17 @@ const CommentSchema = new Schema<CommentDoc>(
       type: Object,
       required: true,
     },
+    // Set on a reply: the top-level comment it hangs under. Replies stay one
+    // level deep, so a reply to a reply points at the same top-level comment.
+    parentId: {
+      type: Schema.Types.ObjectId,
+      ref: "Comment",
+      default: null,
+    },
+    // Who a reply is addressed to, shown when it answers another reply.
+    replyToUsername: {
+      type: String,
+    },
     likes: [
       {
         type: Schema.Types.ObjectId,
@@ -55,6 +71,7 @@ function validationCreateComment(obj: unknown) {
   const schema = Joi.object({
     postId: Joi.string().required(),
     text: Joi.string().required(),
+    parentId: Joi.string().hex().length(24).allow(null, ""),
   });
   return schema.validate(obj);
 }
