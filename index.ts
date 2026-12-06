@@ -2,13 +2,19 @@
 if (process.env.NODE_ENV !== "production") {
   require("dotenv").config();
 }
-const express = require("express");
-const connectToDb = require("./config/connectToDb");
-const { errorHandler, notFound } = require("./middlewares/error");
-const cors = require("cors");
-const rateLimit = require("express-rate-limit");
-const helmet = require("helmet");
-const hpp = require("hpp");
+import express from "express";
+import connectToDb from "./config/connectToDb";
+import { errorHandler, notFound } from "./middlewares/error";
+import cors from "cors";
+import rateLimit from "express-rate-limit";
+import helmet from "helmet";
+import hpp from "hpp";
+import authRoute from "./routes/authRoute";
+import usersRoute from "./routes/usersRoute";
+import postsRoute from "./routes/postsRoute";
+import commentsRoute from "./routes/commentsRoute";
+import categoriesRoute from "./routes/categoriesRoute";
+import passwordRoute from "./routes/passwordRoute";
 
 // init app
 const app = express();
@@ -24,7 +30,7 @@ connectToDb();
 // Middlewares
 
 // cors Policy
-const normalizeOrigin = (value) => (value ? value.replace(/\/$/, "") : value);
+const normalizeOrigin = (value: string | undefined) => (value ? value.replace(/\/$/, "") : value);
 
 const defaultOrigins = [
   "http://localhost:3000",
@@ -69,7 +75,7 @@ app.use(async (req, res, next) => {
     if (req.method === "OPTIONS") return next();
     await connectToDb();
     next();
-  } catch (error) {
+  } catch (error: any) {
     next(error);
   }
 });
@@ -94,12 +100,12 @@ const limiter = rateLimit({
 app.use("/api/", limiter);
 
 // router
-app.use("/api/auth", require("./routes/authRoute"));
-app.use("/api/users", require("./routes/usersRoute"));
-app.use("/api/posts", require("./routes/postsRoute"));
-app.use("/api/comments", require("./routes/commentsRoute"));
-app.use("/api/categories", require("./routes/categoriesRoute"));
-app.use("/api/password", require("./routes/passwordRoute"));
+app.use("/api/auth", authRoute);
+app.use("/api/users", usersRoute);
+app.use("/api/posts", postsRoute);
+app.use("/api/comments", commentsRoute);
+app.use("/api/categories", categoriesRoute);
+app.use("/api/password", passwordRoute);
 
 app.get("/", (req, res) => {
   res.json({

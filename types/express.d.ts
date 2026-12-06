@@ -14,6 +14,11 @@ declare global {
        * handler always carry it; public routes simply never read it.
        */
       user: AuthPayload;
+      /**
+       * Set by the image upload middleware: the path of the optimised copy of
+       * the uploaded photo, cleaned up once the request finishes.
+       */
+      optimizedImagePath?: string;
     }
   }
 }

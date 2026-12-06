@@ -25,6 +25,14 @@ export interface UserDoc {
   googlePicture?: string;
   authMethod: AuthMethod;
   lastLogin?: Date;
+  /** Accounts this user follows. Followers are the reverse lookup. */
+  following?: Types.ObjectId[];
+  /** Attached by the users API, not stored. */
+  posts?: unknown[];
+  postsCount?: number;
+  repliesReceived?: number;
+  followersCount?: number;
+  followingCount?: number;
   createdAt: Date;
   updatedAt: Date;
 }

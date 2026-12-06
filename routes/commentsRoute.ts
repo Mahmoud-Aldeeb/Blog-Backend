@@ -1,16 +1,6 @@
-const {
-  createCommentCtrl,
-  getAllCommentsCtrl,
-  deleteCommentsCtrl,
-  updateCommentCtrl,
-  toggleLikeCommentCtrl,
-  getCommentLikersCtrl,
-} = require("../controllers/commentsController");
-const validateObjectId = require("../middlewares/validateObjectId");
-const {
-  verifyToken,
-  verifyTokenAndAdmin,
-} = require("../middlewares/verifyToken");
+import { createCommentCtrl, getAllCommentsCtrl, deleteCommentsCtrl, updateCommentCtrl, toggleLikeCommentCtrl, getCommentLikersCtrl } from "../controllers/commentsController";
+import validateObjectId from "../middlewares/validateObjectId";
+import { verifyToken, verifyTokenAndAdmin } from "../middlewares/verifyToken";
 
 const router = require("express").Router();
 
@@ -34,4 +24,4 @@ router
   .route("/like/:id")
   .put(validateObjectId, verifyToken, toggleLikeCommentCtrl);
 
-module.exports = router;
+export default router;

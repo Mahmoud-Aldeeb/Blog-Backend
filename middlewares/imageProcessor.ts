@@ -1,11 +1,14 @@
-const sharp = require("sharp");
-const fs = require("fs");
-const path = require("path");
+import sharp from "sharp";
+import fs from "fs";
+import path from "path";
 
 /**
  * معالجة الصور وتحويلها إلى WebP مع تقليل الحجم
  */
-const processImage = async (inputPath, options = {}) => {
+const processImage = async (
+  inputPath: string,
+  options: Record<string, any> = {}
+) => {
   try {
     console.log(`Processing image: ${inputPath}`);
 
@@ -46,7 +49,7 @@ const processImage = async (inputPath, options = {}) => {
       .resize({
         width: config.maxWidth,
         height: config.maxHeight,
-        fit: config.fit,
+        fit: config.fit as keyof typeof sharp.fit,
         withoutEnlargement: true,
       })
       .webp({
@@ -63,7 +66,7 @@ const processImage = async (inputPath, options = {}) => {
     );
 
     return tempPath;
-  } catch (error) {
+  } catch (error: any) {
     console.error("Image processing error:", error);
 
     // إعادة الخطأ مع معلومات إضافية
@@ -74,7 +77,7 @@ const processImage = async (inputPath, options = {}) => {
 /**
  * تحقق من حجم الصورة
  */
-const validateImageSize = (filePath, maxSizeMB = 10) => {
+const validateImageSize = (filePath: string, maxSizeMB = 10) => {
   console.log(`Validating image size: ${filePath}`);
 
   if (!fs.existsSync(filePath)) {
@@ -98,7 +101,7 @@ const validateImageSize = (filePath, maxSizeMB = 10) => {
 /**
  * الحصول على معلومات الصورة
  */
-const getImageInfo = async (filePath) => {
+const getImageInfo = async (filePath: string) => {
   try {
     if (!fs.existsSync(filePath)) {
       console.warn(`File does not exist for info: ${filePath}`);
@@ -115,7 +118,7 @@ const getImageInfo = async (filePath) => {
       space: metadata.space,
       channels: metadata.channels,
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error("Failed to get image info:", error);
     return null;
   }
@@ -124,24 +127,19 @@ const getImageInfo = async (filePath) => {
 /**
  * تنظيف الملفات المؤقتة
  */
-const cleanupTempFiles = (filePaths) => {
+const cleanupTempFiles = (filePaths: string[]) => {
   console.log(`Cleaning up ${filePaths.length} temp files`);
 
-  filePaths.forEach((filePath) => {
+  filePaths.forEach((filePath: string) => {
     if (filePath && fs.existsSync(filePath)) {
       try {
         fs.unlinkSync(filePath);
         console.log(`Deleted temp file: ${filePath}`);
-      } catch (error) {
+      } catch (error: any) {
         console.warn(`Failed to delete temp file: ${filePath}`, error);
       }
     }
   });
 };
 
-module.exports = {
-  processImage,
-  validateImageSize,
-  getImageInfo,
-  cleanupTempFiles,
-};
+export { processImage, validateImageSize, getImageInfo, cleanupTempFiles, };

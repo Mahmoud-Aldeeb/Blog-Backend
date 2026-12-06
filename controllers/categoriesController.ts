@@ -1,5 +1,5 @@
-const asyncHandler = require("express-async-handler");
-const { Category, validationCreateCategory } = require("../models/Category");
+import asyncHandler from "../utils/asyncHandler";
+import { Category, validationCreateCategory } from "../models/Category";
 
 /**---------------------------------------------------
  * @desc Create New Category
@@ -8,7 +8,7 @@ const { Category, validationCreateCategory } = require("../models/Category");
  * @access private (only admin)
   -----------------------------------------------------*/
 
-module.exports.createCategoryCtrl = asyncHandler(async (req, res) => {
+export const createCategoryCtrl = asyncHandler(async (req, res) => {
   const { error } = validationCreateCategory(req.body);
   if (error) return res.status(400).send(error.details[0].message);
 
@@ -26,7 +26,7 @@ module.exports.createCategoryCtrl = asyncHandler(async (req, res) => {
  * @access public
   -----------------------------------------------------*/
 
-module.exports.getAllCategoryCtrl = asyncHandler(async (req, res) => {
+export const getAllCategoryCtrl = asyncHandler(async (req, res) => {
   const category = await Category.find();
   res.status(200).json(category);
 });
@@ -37,7 +37,7 @@ module.exports.getAllCategoryCtrl = asyncHandler(async (req, res) => {
  * @access public
   -----------------------------------------------------*/
 
-module.exports.getCategoryCountCtrl = asyncHandler(async (req, res) => {
+export const getCategoryCountCtrl = asyncHandler(async (req, res) => {
   const category = await Category.countDocuments();
   res.status(200).json(category);
   console.log(category);
@@ -50,7 +50,7 @@ module.exports.getCategoryCountCtrl = asyncHandler(async (req, res) => {
  * @access private (only admin)
   -----------------------------------------------------*/
 
-module.exports.deleteCategoryCtrl = asyncHandler(async (req, res) => {
+export const deleteCategoryCtrl = asyncHandler(async (req, res) => {
   const category = await Category.findById(req.params.id);
   if (!category) return res.status(404).json({ message: "Category not found" });
   await Category.findByIdAndDelete(req.params.id);

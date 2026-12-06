@@ -1,26 +1,8 @@
 const router = require("express").Router();
-const {
-  getAllUsersProfileCtrl,
-  getUsersProfileCtrl,
-  updateUsersProfileCtrl,
-  getUsersCountCtrl,
-  profilePhotoUploadCtrl,
-  deleteUserProfileCtrl,
-  getUsersCountCtrlAll,
-  followUserCtrl,
-  unfollowUserCtrl,
-  followStateCtrl,
-  getFollowersCtrl,
-  getFollowingCtrl,
-} = require("../controllers/usersController");
-const {
-  verifyTokenAndAdmin,
-  verifyTokenAndOnlyUser,
-  verifyToken,
-  verifyTokenAndAuthorization,
-} = require("../middlewares/verifyToken");
-const validateObjectId = require("../middlewares/validateObjectId");
-const { photoUpload, handleUploadErrors } = require("../middlewares/photoUpload");
+import { getAllUsersProfileCtrl, getUsersProfileCtrl, updateUsersProfileCtrl, getUsersCountCtrl, profilePhotoUploadCtrl, deleteUserProfileCtrl, getUsersCountCtrlAll, followUserCtrl, unfollowUserCtrl, followStateCtrl, getFollowersCtrl, getFollowingCtrl } from "../controllers/usersController";
+import { verifyTokenAndAdmin, verifyTokenAndOnlyUser, verifyToken, verifyTokenAndAuthorization } from "../middlewares/verifyToken";
+import validateObjectId from "../middlewares/validateObjectId";
+import { photoUpload, handleUploadErrors } from "../middlewares/photoUpload";
 
 // /api/users/profile/
 router.route("/profile").get(verifyTokenAndAdmin, getAllUsersProfileCtrl);
@@ -60,4 +42,4 @@ router
 router.route("/count").get(verifyTokenAndAdmin, getUsersCountCtrl);
 router.route("/countAll").get(getUsersCountCtrlAll);
 
-module.exports = router;
+export default router;

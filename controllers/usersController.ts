@@ -1,19 +1,13 @@
-const asyncHandler = require("express-async-handler");
-const { User, validationUpdateUser } = require("../models/User");
-const bcrypt = require("bcryptjs");
-const path = require("path");
-const fs = require("fs");
-const {
-  cloudinaryUploadImage,
-  cloudinaryRemoveImage,
-} = require("../utils/cloudinary");
-const { Post } = require("../models/Post");
-const { Comment } = require("../models/Comment");
-const { cloudinaryRemoveMultipleImage } = require("../utils/cloudinary");
-const {
-  processImage,
-  cleanupTempFiles,
-} = require("../middlewares/imageProcessor");
+import asyncHandler from "../utils/asyncHandler";
+import { User, validationUpdateUser } from "../models/User";
+import bcrypt from "bcryptjs";
+import path from "path";
+import fs from "fs";
+import { cloudinaryUploadImage, cloudinaryRemoveImage } from "../utils/cloudinary";
+import { Post } from "../models/Post";
+import { Comment } from "../models/Comment";
+import { cloudinaryRemoveMultipleImage } from "../utils/cloudinary";
+import { processImage, cleanupTempFiles } from "../middlewares/imageProcessor";
 
 /**---------------------------------------------------
  * @desc Get All Users Profile
@@ -22,7 +16,7 @@ const {
  * @access private (only admin)
   -----------------------------------------------------*/
 
-module.exports.getAllUsersProfileCtrl = asyncHandler(async (req, res) => {
+export const getAllUsersProfileCtrl = asyncHandler(async (req, res) => {
   const users = await User.find().select("-password");
 
   // User.posts is not kept in sync when posts are written, so count the posts
@@ -50,15 +44,15 @@ module.exports.getAllUsersProfileCtrl = asyncHandler(async (req, res) => {
  * @access public
   -----------------------------------------------------*/
 
-module.exports.getUsersProfileCtrl = asyncHandler(async (req, res) => {
-  const users = await User.findById(req.params.id)
+export const getUsersProfileCtrl = asyncHandler(async (req, res) => {
+  const users: any = await User.findById(req.params.id)
     .select("-password")
     .populate("posts");
   if (!users) return res.status(404).json({ message: "User not found" });
 
   // Replies on this writer's posts: the profile cards show a reply count per
   // post and the stats row shows the total, so count them here.
-  const postIds = (users.posts || []).map((post) => post._id);
+  const postIds = (users.posts || []).map((post: any) => post._id);
   const counts = postIds.length
     ? await Comment.aggregate([
         { $match: { postId: { $in: postIds } } },
@@ -70,13 +64,13 @@ module.exports.getUsersProfileCtrl = asyncHandler(async (req, res) => {
   );
 
   const payload = users.toObject();
-  payload.posts = (users.posts || []).map((post) => {
+  payload.posts = (users.posts || []).map((post: any) => {
     const plain = post.toObject();
     plain.commentCount = countByPost.get(String(post._id)) || 0;
     return plain;
   });
   payload.repliesReceived = payload.posts.reduce(
-    (total, post) => total + post.commentCount,
+    (total: number, post: any) => total + post.commentCount,
     0
   );
 
@@ -96,7 +90,7 @@ module.exports.getUsersProfileCtrl = asyncHandler(async (req, res) => {
  * @access private (only user himself)
   -----------------------------------------------------*/
 
-module.exports.updateUsersProfileCtrl = asyncHandler(async (req, res) => {
+export const updateUsersProfileCtrl = asyncHandler(async (req, res) => {
   const { error } = validationUpdateUser(req.body);
   if (error) return res.status(400).send(error.details[0].message);
 
@@ -127,11 +121,11 @@ module.exports.updateUsersProfileCtrl = asyncHandler(async (req, res) => {
  * @access private (only admin)
   -----------------------------------------------------*/
 
-module.exports.getUsersCountCtrl = asyncHandler(async (req, res) => {
+export const getUsersCountCtrl = asyncHandler(async (req, res) => {
   const users = await User.countDocuments();
   res.status(200).json(users);
 });
-module.exports.getUsersCountCtrlAll = asyncHandler(async (req, res) => {
+export const getUsersCountCtrlAll = asyncHandler(async (req, res) => {
   const users = await User.countDocuments();
   res.status(200).json(users);
 });
@@ -143,7 +137,7 @@ module.exports.getUsersCountCtrlAll = asyncHandler(async (req, res) => {
  * @access private (only logged in user)
   -----------------------------------------------------*/
 
-module.exports.profilePhotoUploadCtrl = asyncHandler(async (req, res) => {
+export const profilePhotoUploadCtrl = asyncHandler(async (req, res) => {
   // 1. Validation
   if (!req.file) {
     return res.status(400).json({ message: "No file uploaded" });
@@ -174,7 +168,7 @@ module.exports.profilePhotoUploadCtrl = asyncHandler(async (req, res) => {
     if (oldPublicId) {
       try {
         await cloudinaryRemoveImage(oldPublicId);
-      } catch (error) {
+      } catch (error: any) {
         console.error("Could not remove the old profile photo:", error.message);
       }
     }
@@ -193,7 +187,7 @@ module.exports.profilePhotoUploadCtrl = asyncHandler(async (req, res) => {
     });
   } finally {
     // 8. Remove the temporary files, whatever happened above
-    cleanupTempFiles([uploadedPath, optimizedPath]);
+    cleanupTempFiles([uploadedPath, optimizedPath] as string[]);
   }
 });
 
@@ -204,7 +198,7 @@ module.exports.profilePhotoUploadCtrl = asyncHandler(async (req, res) => {
  * @access private (only user himself or admin)
   -----------------------------------------------------*/
 
-module.exports.deleteUserProfileCtrl = asyncHandler(async (req, res) => {
+export const deleteUserProfileCtrl = asyncHandler(async (req, res) => {
   // 1. Get the user from DB
   const user = await User.findById(req.params.id);
   if (!user) return res.status(404).json({ message: "User not found" });
@@ -216,7 +210,7 @@ module.exports.deleteUserProfileCtrl = asyncHandler(async (req, res) => {
   const publicIds = posts?.map((post) => post.image.publicId);
   // 4. Delete all posts image from cloudinary that belong to this user @TODO
   if (publicIds?.length > 0) {
-    await cloudinaryRemoveMultipleImage(publicIds);
+    await cloudinaryRemoveMultipleImage(publicIds as string[]);
   }
 
   // 5. Delete the profile picture from cloudinary
@@ -227,7 +221,7 @@ module.exports.deleteUserProfileCtrl = asyncHandler(async (req, res) => {
   if (profilePublicId) {
     try {
       await cloudinaryRemoveImage(profilePublicId);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Could not remove the profile photo:", error.message);
     }
   }
@@ -250,7 +244,7 @@ module.exports.deleteUserProfileCtrl = asyncHandler(async (req, res) => {
  * @method POST
  * @access private (logged in user)
   -----------------------------------------------------*/
-module.exports.followUserCtrl = asyncHandler(async (req, res) => {
+export const followUserCtrl = asyncHandler(async (req, res) => {
   const me = String(req.user._id);
   if (me === req.params.id) {
     return res.status(400).json({ message: "You cannot follow yourself" });
@@ -269,7 +263,7 @@ module.exports.followUserCtrl = asyncHandler(async (req, res) => {
  * @method DELETE
  * @access private (logged in user)
   -----------------------------------------------------*/
-module.exports.unfollowUserCtrl = asyncHandler(async (req, res) => {
+export const unfollowUserCtrl = asyncHandler(async (req, res) => {
   const me = String(req.user._id);
   const target = await User.findById(req.params.id).select("_id");
   if (!target) return res.status(404).json({ message: "User not found" });
@@ -285,7 +279,7 @@ module.exports.unfollowUserCtrl = asyncHandler(async (req, res) => {
  * @method GET
  * @access private (logged in user)
   -----------------------------------------------------*/
-module.exports.followStateCtrl = asyncHandler(async (req, res) => {
+export const followStateCtrl = asyncHandler(async (req, res) => {
   const exists = await User.exists({
     _id: req.user._id,
     following: req.params.id,
@@ -302,8 +296,8 @@ const PEOPLE_PER_PAGE = 30;
  * @method GET
  * @access public
   -----------------------------------------------------*/
-module.exports.getFollowersCtrl = asyncHandler(async (req, res) => {
-  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+export const getFollowersCtrl = asyncHandler(async (req, res) => {
+  const page = Math.max(parseInt(req.query.page as string, 10) || 1, 1);
   const filter = { following: req.params.id };
   const [total, people] = await Promise.all([
     User.countDocuments(filter),
@@ -323,8 +317,8 @@ module.exports.getFollowersCtrl = asyncHandler(async (req, res) => {
  * @method GET
  * @access public
   -----------------------------------------------------*/
-module.exports.getFollowingCtrl = asyncHandler(async (req, res) => {
-  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+export const getFollowingCtrl = asyncHandler(async (req, res) => {
+  const page = Math.max(parseInt(req.query.page as string, 10) || 1, 1);
   const user = await User.findById(req.params.id).select("following").lean();
   if (!user) return res.status(404).json({ message: "User not found" });
   const ids = user.following || [];

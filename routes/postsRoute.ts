@@ -1,21 +1,8 @@
 const router = require("express").Router();
-const {
-  createPostCtrl,
-  getAllPostsCtrl,
-  getSinglePostCtrl,
-  getPostCountCtrl,
-  deletePostCtrl,
-  updatePostCtrl,
-  updatePostImageCtrl,
-  toggleLikeCtrl,
-  getPostLikersCtrl,
-} = require("../controllers/postsController");
-const { verifyToken } = require("../middlewares/verifyToken");
-const {
-  photoUpload,
-  handleUploadErrors,
-} = require("../middlewares/photoUpload");
-const validateObjectId = require("../middlewares/validateObjectId");
+import { createPostCtrl, getAllPostsCtrl, getSinglePostCtrl, getPostCountCtrl, deletePostCtrl, updatePostCtrl, updatePostImageCtrl, toggleLikeCtrl, getPostLikersCtrl } from "../controllers/postsController";
+import { verifyToken } from "../middlewares/verifyToken";
+import { photoUpload, handleUploadErrors } from "../middlewares/photoUpload";
+import validateObjectId from "../middlewares/validateObjectId";
 
 // /api/posts
 router
@@ -53,4 +40,4 @@ router.route("/:id/likes").get(validateObjectId, getPostLikersCtrl);
 // /api/posts/like/:id
 router.route("/like/:id").put(validateObjectId, verifyToken, toggleLikeCtrl);
 
-module.exports = router;
+export default router;

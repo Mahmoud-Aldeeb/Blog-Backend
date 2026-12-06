@@ -1,7 +1,7 @@
-const asyncHandler = require("express-async-handler");
-const { User } = require("../models/User");
-const jwt = require("jsonwebtoken");
-const { OAuth2Client } = require("google-auth-library");
+import asyncHandler from "../utils/asyncHandler";
+import { User } from "../models/User";
+import jwt from "jsonwebtoken";
+import { OAuth2Client } from "google-auth-library";
 
 /**---------------------------------------------------
  * @desc  Login google
@@ -10,7 +10,7 @@ const { OAuth2Client } = require("google-auth-library");
  * @access public
 -----------------------------------------------------*/
 
-module.exports.googleAuthCtrl = asyncHandler(async (req, res) => {
+export const googleAuthCtrl = asyncHandler(async (req, res) => {
   const { googleToken } = req.body;
 
   if (!googleToken) {
@@ -27,7 +27,7 @@ module.exports.googleAuthCtrl = asyncHandler(async (req, res) => {
       audience: process.env.GOOGLE_CLIENT_ID,
     });
 
-    const payload = ticket.getPayload();
+    const payload = ticket.getPayload()!;
 
     console.log("✅ Google token verified:", payload.email);
 
@@ -52,7 +52,7 @@ module.exports.googleAuthCtrl = asyncHandler(async (req, res) => {
 
       await user.save();
     } else {
-      const username = name || email.split("@")[0].replace(/[^a-zA-Z0-9]/g, "");
+      const username = name || (email as string).split("@")[0].replace(/[^a-zA-Z0-9]/g, "");
 
       user = new User({
         username: username,
@@ -73,7 +73,7 @@ module.exports.googleAuthCtrl = asyncHandler(async (req, res) => {
 
       try {
         await user.save();
-      } catch (saveError) {
+      } catch (saveError: any) {
         console.error("❌ Save error:", saveError.message);
 
         if (saveError.name === "ValidationError") {
@@ -108,8 +108,8 @@ module.exports.googleAuthCtrl = asyncHandler(async (req, res) => {
         isAdmin: user.isAdmin,
         authMethod: user.authMethod,
       },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      process.env.JWT_SECRET as string,
+      { expiresIn: "7d" } as jwt.SignOptions
     );
 
     res.status(200).json({
@@ -123,7 +123,7 @@ module.exports.googleAuthCtrl = asyncHandler(async (req, res) => {
       isAccountVerified: user.isAccountVerified,
       token: token,
     });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({
       message: "An error occurred while logging in",
       error: process.env.NODE_ENV === "development" ? error.message : undefined,

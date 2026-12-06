@@ -1,6 +1,6 @@
-const path = require("path");
-const fs = require("fs");
-const multer = require("multer");
+import path from "path";
+import fs from "fs";
+import multer from "multer";
 
 const isVercel = !!process.env.VERCEL;
 const uploadDir = isVercel ? "/tmp" : path.join(__dirname, "../images");
@@ -28,13 +28,13 @@ const photoStorage = multer.diskStorage({
       cb(null, filename);
     } else {
       console.error("No file provided to multer");
-      cb(new Error("No file provided"), false);
+      (cb as any)(new Error("No file provided"), false);
     }
   },
 });
 
 // تحقق مبسط من الملفات
-const fileFilter = (req, file, cb) => {
+const fileFilter = (req: any, file: any, cb: any) => {
   console.log(
     `Processing file: ${file.originalname}, mimetype: ${file.mimetype}`,
   ); // للتتبع
@@ -77,7 +77,7 @@ const photoUpload = multer({
 // Middleware للتحقق من نجاح التحميل
 // Every upload route must mount this after multer.single(); without it a
 // rejected file becomes a 500 with no usable message for the client.
-const handleUploadErrors = (err, req, res, next) => {
+const handleUploadErrors = (err: any, req: any, res: any, next: any) => {
   if (!err) return next();
 
   if (err instanceof multer.MulterError) {
@@ -104,8 +104,5 @@ const handleUploadErrors = (err, req, res, next) => {
     .json({ message: err.message || "The photo could not be uploaded." });
 };
 
-module.exports = {
-  photoUpload,
-  handleUploadErrors,
-  uploadDir, // تصدير للمسار للاستخدام في أماكن أخرى
-};
+// تصدير للمسار للاستخدام في أماكن أخرى
+export { photoUpload, handleUploadErrors, uploadDir };

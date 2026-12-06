@@ -1,4 +1,4 @@
-const cloudinary = require("cloudinary");
+import { v2 as cloudinary } from "cloudinary";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -6,7 +6,7 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-const cloudinaryUploadImage = async (fileToUpload) => {
+const cloudinaryUploadImage = async (fileToUpload: string) => {
   try {
     const data = await cloudinary.uploader.upload(fileToUpload, {
       resource_type: "auto",
@@ -22,13 +22,13 @@ const cloudinaryUploadImage = async (fileToUpload) => {
       crop: "limit",
     });
     return data;
-  } catch (error) {
+  } catch (error: any) {
     console.error("Cloudinary upload error:", error);
     throw new Error("Internal Server Error (Cloudinary) ");
   }
 };
 
-const cloudinaryUploadOptimizedImage = async (fileToUpload, options = {}) => {
+const cloudinaryUploadOptimizedImage = async (fileToUpload: string, options = {}) => {
   try {
     const defaultOptions = {
       quality: 75,
@@ -60,32 +60,27 @@ const cloudinaryUploadOptimizedImage = async (fileToUpload, options = {}) => {
         ".webp",
       ),
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error("Cloudinary optimized upload error:", error);
     throw error;
   }
 };
 
-const cloudinaryRemoveImage = async (imagePublicId) => {
+const cloudinaryRemoveImage = async (imagePublicId: string) => {
   try {
     const result = await cloudinary.uploader.destroy(imagePublicId);
     return result;
-  } catch (error) {
+  } catch (error: any) {
     throw new Error("Internal Server Error (Cloudinary) ");
   }
 };
-const cloudinaryRemoveMultipleImage = async (publicIds) => {
+const cloudinaryRemoveMultipleImage = async (publicIds: string[]) => {
   try {
-    const result = await cloudinary.v2.api.delete_resources(publicIds);
+    const result = await cloudinary.api.delete_resources(publicIds);
     return result;
-  } catch (error) {
+  } catch (error: any) {
     throw new Error("Internal Server Error (Cloudinary) ");
   }
 };
 
-module.exports = {
-  cloudinaryUploadImage,
-  cloudinaryUploadOptimizedImage,
-  cloudinaryRemoveImage,
-  cloudinaryRemoveMultipleImage,
-};
+export { cloudinaryUploadImage, cloudinaryUploadOptimizedImage, cloudinaryRemoveImage, cloudinaryRemoveMultipleImage, };

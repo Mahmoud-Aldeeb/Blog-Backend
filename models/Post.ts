@@ -4,6 +4,13 @@ import Joi from "joi";
 export type PostImage = {
   url: string;
   publicId: string | null;
+  format?: string;
+  /** Set by the API when it rewrites a Cloudinary URL with q_auto and f_auto. */
+  optimized_url?: string;
+  dimensions?: {
+    width?: number;
+    height?: number;
+  };
 };
 
 export interface PostDoc {
@@ -14,6 +21,9 @@ export interface PostDoc {
   user: Types.ObjectId;
   category: string;
   likes: Types.ObjectId[];
+  /** Attached by the posts API, not stored. */
+  comments?: unknown[];
+  commentCount?: number;
   createdAt: Date;
   updatedAt: Date;
 }

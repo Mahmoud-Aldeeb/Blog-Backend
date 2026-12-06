@@ -1,11 +1,7 @@
-const asyncHandler = require("express-async-handler");
-const {
-  Comment,
-  validationCreateComment,
-  validationUpdateComment,
-} = require("../models/Comment");
-const { User } = require("../models/User");
-const { Post } = require("../models/Post");
+import asyncHandler from "../utils/asyncHandler";
+import { Comment, validationCreateComment, validationUpdateComment } from "../models/Comment";
+import { User } from "../models/User";
+import { Post } from "../models/Post";
 
 /**---------------------------------------------------
  * @desc Create New Comment
@@ -14,7 +10,7 @@ const { Post } = require("../models/Post");
  * @access private (only logged in user)
   -----------------------------------------------------*/
 
-module.exports.createCommentCtrl = asyncHandler(async (req, res) => {
+export const createCommentCtrl = asyncHandler(async (req, res) => {
   const { error } = validationCreateComment(req.body);
   if (error) return res.status(400).send(error.details[0].message);
 
@@ -42,7 +38,7 @@ module.exports.createCommentCtrl = asyncHandler(async (req, res) => {
     postId: req.body.postId,
     text: req.body.text,
     user: req.user._id,
-    username: profile.username,
+    username: profile!.username,
     profilePhoto: profile?.profilePhoto?.url,
     parentId,
     replyToUsername,
@@ -58,7 +54,7 @@ module.exports.createCommentCtrl = asyncHandler(async (req, res) => {
  * @access private (only admin)
   -----------------------------------------------------*/
 
-module.exports.getAllCommentsCtrl = asyncHandler(async (req, res) => {
+export const getAllCommentsCtrl = asyncHandler(async (req, res) => {
   const comments = await Comment.find().populate("user", "-password");
   res.status(200).json(comments);
 });
@@ -70,7 +66,7 @@ module.exports.getAllCommentsCtrl = asyncHandler(async (req, res) => {
  * @access private (only admin or owner of the comment)
   -----------------------------------------------------*/
 
-module.exports.deleteCommentsCtrl = asyncHandler(async (req, res) => {
+export const deleteCommentsCtrl = asyncHandler(async (req, res) => {
   const comments = await Comment.findById(req.params.id);
   if (!comments) return res.status(404).json({ message: "Comment not found" });
 
@@ -93,7 +89,7 @@ module.exports.deleteCommentsCtrl = asyncHandler(async (req, res) => {
  * @access private (only owner of the comment)
   -----------------------------------------------------*/
 
-module.exports.updateCommentCtrl = asyncHandler(async (req, res) => {
+export const updateCommentCtrl = asyncHandler(async (req, res) => {
   const { error } = validationUpdateComment(req.body);
   if (error) return res.status(400).send(error.details[0].message);
 
@@ -127,7 +123,7 @@ module.exports.updateCommentCtrl = asyncHandler(async (req, res) => {
  * @access private (only owner of the post)
   -----------------------------------------------------*/
 
-module.exports.toggleLikeCommentCtrl = asyncHandler(async (req, res) => {
+export const toggleLikeCommentCtrl = asyncHandler(async (req, res) => {
   const loggedInUser = req.user._id;
   const { id: commentId } = req.params;
   let comment = await Comment.findById(commentId);
@@ -166,8 +162,8 @@ const LIKERS_PER_PAGE = 30;
  * @method GET
  * @access public
   -----------------------------------------------------*/
-module.exports.getCommentLikersCtrl = asyncHandler(async (req, res) => {
-  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+export const getCommentLikersCtrl = asyncHandler(async (req, res) => {
+  const page = Math.max(parseInt(req.query.page as string, 10) || 1, 1);
   const item = await Comment.findById(req.params.id).select("likes").lean();
   if (!item) return res.status(404).json({ message: "Comment not found" });
   const ids = item.likes || [];

@@ -1,23 +1,11 @@
-const fs = require("fs");
-const path = require("path");
-const asyncHandler = require("express-async-handler");
-const {
-  Post,
-  validationCreatePost,
-  validationUpdatePost,
-} = require("../models/Post");
-const {
-  cloudinaryUploadImage,
-  cloudinaryUploadOptimizedImage,
-  cloudinaryRemoveImage,
-} = require("../utils/cloudinary");
-const { Comment } = require("../models/Comment");
-const { User } = require("../models/User");
-const {
-  processImage,
-  validateImageSize,
-  cleanupTempFiles,
-} = require("../middlewares/imageProcessor");
+import fs from "fs";
+import path from "path";
+import asyncHandler from "../utils/asyncHandler";
+import { Post, validationCreatePost, validationUpdatePost } from "../models/Post";
+import { cloudinaryUploadImage, cloudinaryUploadOptimizedImage, cloudinaryRemoveImage } from "../utils/cloudinary";
+import { Comment } from "../models/Comment";
+import { User } from "../models/User";
+import { processImage, validateImageSize, cleanupTempFiles } from "../middlewares/imageProcessor";
 
 /**---------------------------------------------------
  * @desc Create New Post
@@ -26,7 +14,7 @@ const {
  * @access private (only logged in user)
   -----------------------------------------------------*/
 
-module.exports.createPostCtrl = asyncHandler(async (req, res) => {
+export const createPostCtrl = asyncHandler(async (req, res) => {
   console.log("Create post request received");
   console.log("Request file:", req.file);
   console.log("Request body:", req.body);
@@ -87,6 +75,8 @@ module.exports.createPostCtrl = asyncHandler(async (req, res) => {
       maxHeight: 1200,
     });
     console.log("Image processed, optimized path:", optimizedImagePath);
+    // Remembered for the cleanup in the finally block below.
+    req.optimizedImagePath = optimizedImagePath;
 
     // 5. رفع الصورة المحسنة إلى Cloudinary
     console.log("Uploading to Cloudinary...");
@@ -118,12 +108,12 @@ module.exports.createPostCtrl = asyncHandler(async (req, res) => {
 
     // 7. إرسال الرد للعميل
     res.status(201).json({
-      ...post._doc,
+      ...(post as any)._doc,
       imageSizeOptimized: true,
       format: "webp",
       message: "Post created successfully",
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error creating post:", error);
 
     // إرسال رسالة خطأ مناسبة
@@ -153,8 +143,8 @@ module.exports.createPostCtrl = asyncHandler(async (req, res) => {
       }
 
       // تنظيف الملف المحسن إذا كان موجوداً
-      if (optimizedImagePath && fs.existsSync(optimizedImagePath)) {
-        filesToCleanup.push(optimizedImagePath);
+      if (req.optimizedImagePath && fs.existsSync(req.optimizedImagePath)) {
+        filesToCleanup.push(req.optimizedImagePath);
       }
 
       if (filesToCleanup.length > 0) {
@@ -172,11 +162,11 @@ module.exports.createPostCtrl = asyncHandler(async (req, res) => {
  * @method GET
  * @access public 
  -----------------------------------------------------*/
-module.exports.getAllPostsCtrl = asyncHandler(async (req, res) => {
+export const getAllPostsCtrl = asyncHandler(async (req, res) => {
   const POST_PER_PAGE = 6;
   const { pageNumber, category } = req.query;
 
-  let query = {};
+  const query: Record<string, unknown> = {};
   if (category) {
     query.category = category;
   }
@@ -188,7 +178,7 @@ module.exports.getAllPostsCtrl = asyncHandler(async (req, res) => {
 
   // تطبيق pagination
   if (pageNumber) {
-    const skip = (pageNumber - 1) * POST_PER_PAGE;
+    const skip = (Number(pageNumber) - 1) * POST_PER_PAGE;
     postsQuery = postsQuery.skip(skip).limit(POST_PER_PAGE);
   }
 
@@ -233,7 +223,7 @@ module.exports.getAllPostsCtrl = asyncHandler(async (req, res) => {
         } else {
           post.image.optimized_url = url;
         }
-      } catch (error) {
+      } catch (error: any) {
         post.image.optimized_url = post.image.url;
       }
     }
@@ -249,7 +239,7 @@ module.exports.getAllPostsCtrl = asyncHandler(async (req, res) => {
  * @method GET
  * @access public 
   -----------------------------------------------------*/
-module.exports.getSinglePostCtrl = asyncHandler(async (req, res) => {
+export const getSinglePostCtrl = asyncHandler(async (req, res) => {
   const post = await Post.findById(req.params.id)
     .populate("user", "-password")
     // populate each comment's author so the comment shows the author's current
@@ -269,7 +259,7 @@ module.exports.getSinglePostCtrl = asyncHandler(async (req, res) => {
  * @method GET
  * @access public 
   -----------------------------------------------------*/
-module.exports.getPostCountCtrl = asyncHandler(async (req, res) => {
+export const getPostCountCtrl = asyncHandler(async (req, res) => {
   const post = await Post.countDocuments();
   res.status(200).json(post);
 });
@@ -281,13 +271,13 @@ module.exports.getPostCountCtrl = asyncHandler(async (req, res) => {
  * @access private (only admin or owner of the post)
   -----------------------------------------------------*/
 
-module.exports.deletePostCtrl = asyncHandler(async (req, res) => {
+export const deletePostCtrl = asyncHandler(async (req, res) => {
   const post = await Post.findById(req.params.id);
   if (!post) return res.status(404).json({ message: "Post not found" });
 
   if (req.user.isAdmin || req.user._id == post.user.toString()) {
     await Post.findByIdAndDelete(req.params.id);
-    await cloudinaryRemoveImage(post.image.publicId);
+    await cloudinaryRemoveImage(post.image.publicId as string);
 
     // @TODO - Delete all comments that belong to this post
     await Comment.deleteMany({ postId: post._id });
@@ -307,7 +297,7 @@ module.exports.deletePostCtrl = asyncHandler(async (req, res) => {
  * @access private (only owner of the post)
   -----------------------------------------------------*/
 
-module.exports.updatePostCtrl = asyncHandler(async (req, res) => {
+export const updatePostCtrl = asyncHandler(async (req, res) => {
   // 1.validation
   const { error } = validationUpdatePost(req.body);
   if (error) return res.status(400).send(error.details[0].message);
@@ -323,7 +313,7 @@ module.exports.updatePostCtrl = asyncHandler(async (req, res) => {
       .json({ message: "access denied, you are not allowed" });
 
   // 4. update the post
-  const fieldsToUpdate = {
+  const fieldsToUpdate: Record<string, unknown> = {
     title: req.body.title,
     description: req.body.description,
     category: req.body.category,
@@ -349,7 +339,7 @@ module.exports.updatePostCtrl = asyncHandler(async (req, res) => {
  * @method PUT
  * @access private (only owner of the post)
  -----------------------------------------------------*/
-module.exports.updatePostImageCtrl = asyncHandler(async (req, res) => {
+export const updatePostImageCtrl = asyncHandler(async (req, res) => {
   // 1.validation
   if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
@@ -379,7 +369,7 @@ module.exports.updatePostImageCtrl = asyncHandler(async (req, res) => {
 
     // 6. delete the old post Image from Cloudinary
     if (post.image && post.image.publicId) {
-      await cloudinaryRemoveImage(post.image.publicId);
+      await cloudinaryRemoveImage(post.image.publicId as string);
     }
 
     // 7. upload new optimized image
@@ -409,11 +399,11 @@ module.exports.updatePostImageCtrl = asyncHandler(async (req, res) => {
 
     // 9. send response to client
     res.status(200).json({
-      ...updatedPost._doc,
+      ...(updatedPost as any)!._doc,
       imageSizeOptimized: true,
       format: "webp",
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error updating post image:", error);
     res.status(500).json({
       message: "Error processing image",
@@ -441,7 +431,7 @@ module.exports.updatePostImageCtrl = asyncHandler(async (req, res) => {
  * @access private (only owner of the post)
   -----------------------------------------------------*/
 
-module.exports.toggleLikeCtrl = asyncHandler(async (req, res) => {
+export const toggleLikeCtrl = asyncHandler(async (req, res) => {
   const loggedInUser = req.user._id;
   const { id: postId } = req.params;
   let post = await Post.findById(postId);
@@ -480,8 +470,8 @@ const LIKERS_PER_PAGE = 30;
  * @method GET
  * @access public
   -----------------------------------------------------*/
-module.exports.getPostLikersCtrl = asyncHandler(async (req, res) => {
-  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+export const getPostLikersCtrl = asyncHandler(async (req, res) => {
+  const page = Math.max(parseInt(req.query.page as string, 10) || 1, 1);
   const item = await Post.findById(req.params.id).select("likes").lean();
   if (!item) return res.status(404).json({ message: "Post not found" });
   const ids = item.likes || [];

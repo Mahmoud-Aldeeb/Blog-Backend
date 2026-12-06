@@ -1,9 +1,9 @@
-const asyncHandler = require("express-async-handler");
-const bcrypt = require("bcryptjs");
-const { User, validateEmail, validateNewPassword } = require("../models/User");
-const VerificationToken = require("../models/VerificationToken");
-const crypto = require("crypto");
-const sendEmail = require("../utils/sendEmail");
+import asyncHandler from "../utils/asyncHandler";
+import bcrypt from "bcryptjs";
+import { User, validateEmail, validateNewPassword } from "../models/User";
+import VerificationToken from "../models/VerificationToken";
+import crypto from "crypto";
+import sendEmail from "../utils/sendEmail";
 
 const getFrontendUrl = () => {
   const url = process.env.FRONTEND_URL || "http://localhost:3000";
@@ -17,7 +17,7 @@ const getFrontendUrl = () => {
  * @access  public
 ------------------------------------------------*/
 
-module.exports.sendResetPasswordLinkCtrl = asyncHandler(async (req, res) => {
+export const sendResetPasswordLinkCtrl = asyncHandler(async (req, res) => {
   // 1. Validation
   const { error } = validateEmail(req.body);
   if (error) {
@@ -63,7 +63,7 @@ module.exports.sendResetPasswordLinkCtrl = asyncHandler(async (req, res) => {
  * @method  GET
  * @access  public
 ------------------------------------------------*/
-module.exports.getResetPasswordLinkCtrl = asyncHandler(async (req, res) => {
+export const getResetPasswordLinkCtrl = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.userId);
   if (!user) {
     return res.status(400).json({ message: "invalid link" });
@@ -86,7 +86,7 @@ module.exports.getResetPasswordLinkCtrl = asyncHandler(async (req, res) => {
  * @method  POST
  * @access  public
 ------------------------------------------------*/
-module.exports.resetPasswordCtrl = asyncHandler(async (req, res) => {
+export const resetPasswordCtrl = asyncHandler(async (req, res) => {
   const { error } = validateNewPassword(req.body);
   if (error) {
     return res.status(400).json({ message: error.details[0].message });

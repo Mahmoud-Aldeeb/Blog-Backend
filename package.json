@@ -12,12 +12,13 @@
   },
   "author": "Mahmoud Aldeeb",
   "type": "commonjs",
-  "main": "index.js",
+  "main": "dist/index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon index.js",
-    "start": "node index.js",
-    "vercel-build": "echo 'Building for Vercel'"
+    "dev": "nodemon --exec ts-node index.ts",
+    "start": "node dist/index.js",
+    "vercel-build": "tsc",
+    "build": "tsc"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -16,7 +16,7 @@ function verifyToken(req: Request, res: Response, next: NextFunction): void {
       ) as AuthPayload;
       req.user = decoded;
       next();
-    } catch (error) {
+    } catch (error: any) {
       console.log(error);
       res.status(401).json({ message: (error as Error).message });
       return;

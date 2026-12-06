@@ -1,6 +1,10 @@
-const nodemailer = require("nodemailer");
+import nodemailer from "nodemailer";
 
-module.exports = async (userEmail, subject, htmlTemplate) => {
+const sendEmail = async (
+  userEmail: string,
+  subject: string,
+  htmlTemplate: string
+): Promise<void> => {
   try {
     const transporter = nodemailer.createTransport({
       service: "gmail",
@@ -19,8 +23,10 @@ module.exports = async (userEmail, subject, htmlTemplate) => {
 
     const info = await transporter.sendMail(mailOptions);
     console.log("Email Sent: " + info.response);
-  } catch (error) {
+  } catch (error: any) {
     console.log(error);
     throw new Error("Internal Server Error (nodemailer)");
   }
 };
+
+export default sendEmail;

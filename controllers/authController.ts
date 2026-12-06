@@ -1,13 +1,9 @@
-const asyncHandler = require("express-async-handler");
-const bcrypt = require("bcryptjs");
-const {
-  User,
-  validationRegisterUser,
-  validationLoginUser,
-} = require("../models/User");
-const VerificationToken = require("../models/VerificationToken");
-const crypto = require("crypto");
-const sendEmail = require("../utils/sendEmail");
+import asyncHandler from "../utils/asyncHandler";
+import bcrypt from "bcryptjs";
+import { User, validationRegisterUser, validationLoginUser } from "../models/User";
+import VerificationToken from "../models/VerificationToken";
+import crypto from "crypto";
+import sendEmail from "../utils/sendEmail";
 
 const getFrontendUrl = () => {
   const url = process.env.FRONTEND_URL || "http://localhost:3000";
@@ -21,7 +17,7 @@ const getFrontendUrl = () => {
  * @access public
   -----------------------------------------------------*/
 
-module.exports.registerUserCtrl = asyncHandler(async (req, res) => {
+export const registerUserCtrl = asyncHandler(async (req, res) => {
   // validation
   const { error } = validationRegisterUser(req.body);
   if (error) return res.status(400).send(error.details[0].message);
@@ -77,7 +73,7 @@ module.exports.registerUserCtrl = asyncHandler(async (req, res) => {
  * @access public
   -----------------------------------------------------*/
 
-module.exports.loginUserCtrl = asyncHandler(async (req, res) => {
+export const loginUserCtrl = asyncHandler(async (req, res) => {
   // validation
   const { error } = validationLoginUser(req.body);
   if (error) return res.status(400).send(error.details[0].message);
@@ -92,7 +88,7 @@ module.exports.loginUserCtrl = asyncHandler(async (req, res) => {
   // check the password
   const isPasswordMatch = await bcrypt.compare(
     req.body.password,
-    user.password
+    user.password || ""
   );
   if (!isPasswordMatch)
     return res.status(400).json({ message: "Invalid email or password" });
@@ -147,7 +143,7 @@ module.exports.loginUserCtrl = asyncHandler(async (req, res) => {
  * @method  GET
  * @access  public
 ------------------------------------------------*/
-module.exports.verifyUserAccountCtrl = asyncHandler(async (req, res) => {
+export const verifyUserAccountCtrl = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.userId);
   if (!user) {
     return res.status(400).json({ message: "invalid link" });
