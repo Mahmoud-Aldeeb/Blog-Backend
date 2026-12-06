@@ -9,6 +9,31 @@ import * as userRepository from "../repositories/userRepository";
 import { validate } from "../validation/validate";
 import { createCommentSchema, updateCommentSchema } from "../validation/schemas";
 
+/** @name in the text, resolved against real usernames, each person once. */
+const mentionedUsernames = (text: string): string[] => {
+  const found = text.match(/@([A-Za-z0-9_.-]{2,30})/g) ?? [];
+  return [...new Set(found.map((token) => token.slice(1).toLowerCase()))];
+};
+
+const notifyMentions = async (
+  actorId: string,
+  comment: { _id: unknown; postId: unknown; text: string },
+  alreadyTold: string[]
+) => {
+  const names = mentionedUsernames(comment.text);
+  if (!names.length) return;
+  const people = await userRepository.findByUsernames(names);
+  for (const person of people) {
+    // notify() drops the author's own name; someone already told about this
+    // comment (the post's writer, or the person answered) is not told twice.
+    if (alreadyTold.includes(String(person._id))) continue;
+    await notificationService.notify(person._id, actorId, "mention", {
+      post: comment.postId as never,
+      comment: comment._id as never,
+    });
+  }
+};
+
 type CreateCommentInput = {
   postId: string;
   text: string;
@@ -53,6 +78,7 @@ export const createComment = async (user: AuthenticatedUser, body: unknown) => {
       post: input.postId,
       comment: created._id,
     });
+    await notifyMentions(user._id, created, [repliedToUser.toString()]);
     const post = await postRepository.findByIdLean(input.postId);
     void notificationEmailService.sendCommentEmail({
       kind: "reply",
@@ -70,6 +96,7 @@ export const createComment = async (user: AuthenticatedUser, body: unknown) => {
         post: post._id,
         comment: created._id,
       });
+      await notifyMentions(user._id, created, [post.user.toString()]);
       void notificationEmailService.sendCommentEmail({
         kind: "comment",
         recipientId: post.user.toString(),

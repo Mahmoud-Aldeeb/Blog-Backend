@@ -15,6 +15,24 @@ export const findByEmailUnsubToken = (token: string) => User.findOne({ emailUnsu
 export const findIdsByUsername = async (pattern: RegExp): Promise<Types.ObjectId[]> =>
   (await User.find({ username: pattern }).select("_id").lean()).map((user) => user._id);
 
+/** Everyone whose username is in the list, case-insensitively. */
+export const findByUsernames = async (usernames: string[]) => {
+  const patterns = usernames.map(
+    (name) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")
+  );
+  return User.find({ username: { $in: patterns } })
+    .select("username email notificationEmails emailUnsubToken")
+    .lean<
+      {
+        _id: Types.ObjectId;
+        username: string;
+        email: string;
+        notificationEmails?: boolean;
+        emailUnsubToken?: string | null;
+      }[]
+    >();
+};
+
 export const findById = (id: string) => User.findById(id);
 
 export const findByIdWithoutPassword = (id: string) => User.findById(id).select("-password");
