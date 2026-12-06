@@ -5,21 +5,50 @@ The backend for Mahmoud's blog: posts, comments and replies, likes, follows, use
 Live: https://blog-backend-pink-phi.vercel.app
 Frontend: https://blog-frontend-psi-beryl.vercel.app
 
-## Layout
+## Architecture
+
+The API is layered, and each layer only talks to the one below it:
 
 ```
-app.ts                 Express app, exported (no listener)
+HTTP  ->  routes/  ->  controllers/  ->  services/  ->  repositories/  ->  models/
+          middleware/     (thin)         (rules)        (queries)         (schemas)
+```
+
+```
+app.ts                 Express app, exported (no listener): config, limits, routes
 index.ts               local entry point: imports app and listens
 api/index.js           Vercel entry point: exports the compiled app
-config/                database connection
-controllers/           one file per resource
-middlewares/           auth, id validation, errors, upload, image processing
-models/                Mongoose models and Joi validators
-routes/                routers mounted under /api
-utils/                 Cloudinary, email, async wrapper
+config/                env access, dotenv loading, database connection, rate limits
+domain/                ApiError and the request/response types shared by the layers
+validation/            Joi schemas for every request body, and validate()
+routes/                routers mounted under /api, one file per resource
+controllers/           read the request, call one service, send the result
+services/              the rules: ownership, replies, follows, auth, images
+repositories/          every mongoose query, one file per collection
+models/                Mongoose schemas, virtuals, indexes
+middlewares/           auth guards, id validation, upload, single error handler
+utils/                 Cloudinary, email, sharp pipeline, tokens, async wrapper
 types/                 Express request typing
 dist/                  compiled output (not committed)
 ```
+
+**Where a change goes**
+
+- A new query belongs in `repositories/`, never in a controller.
+- A new rule (who may do what, what counts as a valid reply, how a follow is
+  stored) belongs in `services/`.
+- A controller should stay a few lines: read from `req`, call the service, send
+  the result with the status that route has always used.
+- Failures are thrown as `ApiError` (`domain/errors.ts`) and answered in one
+  place, `middlewares/error.ts`, which keeps each endpoint's existing body: a
+  plain-text 400 where the API has always sent text, JSON with `message` where
+  it has always sent JSON.
+- Environment variables are read through `config/env.ts`, so a missing value
+  fails in one predictable place and the names are listed once.
+
+**Adding an endpoint**: schema in `validation/schemas.ts`, query in the
+repository, rule in the service, a three-line controller, and the route with its
+guards. Nothing else needs to change.
 
 ## Local development
 
@@ -123,7 +152,7 @@ Vercel builds the project and serves the compiled app:
 
 ## Numbers
 
-Measured on the live frontend, Chrome via Puppeteer against production, warm cache, three runs, median shown. The feed page is `/posts`, which is the infinite-scroll view.
+Measured on the live frontend before this release (December 2026), Chrome via Puppeteer against production, warm cache, three runs, median shown. The feed page is `/posts`, which is the infinite-scroll view. These are a dated baseline, not a claim about the branch: nothing in the tables below was re-measured after the changes on this branch.
 
 ### Page load
 
@@ -153,9 +182,9 @@ Measured on the live frontend, Chrome via Puppeteer against production, warm cac
 | `/sitemap.xml` | 47 URLs: home, feed, category feeds, and every post |
 | `/robots.txt` | allows everything except `/admin-dashboard`, points at the sitemap |
 | Post reachability | every post is linked from the feed, the writer's profile and the sitemap |
-| Per-post title and description | not in the served HTML; the app is a single-page bundle, so the shell carries one site-wide title and description |
+| Per-post title and description | not in the served HTML as measured: the app is a single-page bundle, so the shell carries one site-wide title and description. The frontend branch adds a per-post metadata function; that is not released, so it is not claimed here |
 
 Two things worth fixing later, both on the frontend:
 
 - The desktop layout shift (0.178) comes from the section under the hero moving about 44 px at 830 ms, when the content above it finishes loading. Reserving space for the hero image would take it under the 0.1 threshold.
-- Per-post metadata needs server rendering or prerendering to show up in the HTML for crawlers that do not run JavaScript.
+- Per-post metadata: the frontend branch serves real title, description and preview tags for a post through a small function in front of the app. The rest of the app stays client rendered, and the feed is still client rendered.
