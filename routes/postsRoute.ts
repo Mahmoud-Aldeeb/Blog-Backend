@@ -1,5 +1,7 @@
-const router = require("express").Router();
-import { createPostCtrl, getAllPostsCtrl, getSinglePostCtrl, getPostCountCtrl, deletePostCtrl, updatePostCtrl, updatePostImageCtrl, toggleLikeCtrl, getPostLikersCtrl } from "../controllers/postsController";
+import express from "express";
+
+const router = express.Router();
+import { createPostCtrl, getAllPostsCtrl, getSinglePostCtrl, getPostCountCtrl, deletePostCtrl, updatePostCtrl, updatePostImageCtrl, toggleLikeCtrl, getPostLikersCtrl, getFollowingFeedCtrl } from "../controllers/postsController";
 import { verifyToken } from "../middlewares/verifyToken";
 import { photoUpload, handleUploadErrors } from "../middlewares/photoUpload";
 import validateObjectId from "../middlewares/validateObjectId";
@@ -16,6 +18,9 @@ router
   .get(getAllPostsCtrl);
 
 router.route("/count").get(getPostCountCtrl);
+
+// /api/posts/following
+router.route("/following").get(verifyToken, getFollowingFeedCtrl);
 
 // /api/posts/:id
 router

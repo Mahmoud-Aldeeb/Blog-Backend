@@ -478,3 +478,41 @@ export const getPostLikersCtrl = asyncHandler(async (req, res) => {
     .lean();
   res.status(200).json({ total: ids.length, page, people });
 });
+
+/**---------------------------------------------------
+ * @desc Posts written by the people the reader follows
+ * @router /api/posts/following?pageNumber=1
+ * @method GET
+ * @access private (logged in user)
+  -----------------------------------------------------*/
+export const getFollowingFeedCtrl = asyncHandler(async (req, res) => {
+  const POST_PER_PAGE = 6;
+  const page = Math.max(parseInt(req.query.pageNumber as string, 10) || 1, 1);
+
+  const me = await User.findById(req.user._id).select("following").lean();
+  const ids = me?.following || [];
+  if (!ids.length) return res.status(200).json([]);
+
+  const posts = await Post.find({ user: { $in: ids } })
+    .sort({ createdAt: -1 })
+    .skip((page - 1) * POST_PER_PAGE)
+    .limit(POST_PER_PAGE)
+    .populate("user", "-password")
+    .lean();
+
+  const counts = posts.length
+    ? await Comment.aggregate([
+        { $match: { postId: { $in: posts.map((post) => post._id) } } },
+        { $group: { _id: "$postId", count: { $sum: 1 } } },
+      ])
+    : [];
+  const countByPost = new Map(counts.map((row) => [String(row._id), row.count]));
+
+  res.status(200).json(
+    posts.map((post) => ({
+      ...post,
+      commentCount: countByPost.get(String(post._id)) || 0,
+      comments: post.comments || [],
+    }))
+  );
+});
