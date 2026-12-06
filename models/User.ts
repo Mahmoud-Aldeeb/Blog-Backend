@@ -1,7 +1,5 @@
 import mongoose, { Schema, type Model, type Types } from "mongoose";
-import Joi from "joi";
-import jwt from "jsonwebtoken";
-import passwordComplexity from "joi-password-complexity";
+import { signAuthToken } from "../utils/tokens";
 
 export type ProfilePhoto = {
   url: string;
@@ -129,75 +127,13 @@ UserSchema.virtual("posts", {
 
 // Generate Auth Token
 UserSchema.methods.generateAuthToken = function (this: UserDoc) {
-  const token = jwt.sign(
-    {
-      _id: this._id,
-      isAdmin: this.isAdmin,
-      authMethod: this.authMethod,
-    },
-    process.env.JWT_SECRET as string,
-    { expiresIn: "7d" }
-  );
-  return token;
+  return signAuthToken({
+    _id: String(this._id),
+    isAdmin: this.isAdmin,
+    authMethod: this.authMethod,
+  });
 };
 
 const User = mongoose.model<UserDoc, UserModel>("User", UserSchema);
 
-function validationRegisterUser(obj: unknown) {
-  const schema = Joi.object({
-    username: Joi.string().trim().min(2).max(100).required(),
-    email: Joi.string().trim().min(5).max(100).required().email(),
-    password: passwordComplexity().required(),
-  });
-  return schema.validate(obj);
-}
-
-function validationLoginUser(obj: unknown) {
-  const schema = Joi.object({
-    email: Joi.string().trim().min(5).max(100).required().email(),
-    password: Joi.string().min(8).required(),
-  });
-  return schema.validate(obj);
-}
-
-function validationUpdateUser(obj: unknown) {
-  const schema = Joi.object({
-    username: Joi.string().trim().min(2).max(100).required(),
-    password: passwordComplexity(),
-    bio: Joi.string(),
-  });
-  return schema.validate(obj);
-}
-
-// Validate Email
-function validateEmail(obj: unknown) {
-  const schema = Joi.object({
-    email: Joi.string().trim().min(5).max(100).required().email(),
-  });
-  return schema.validate(obj);
-}
-
-// Validate New Password
-function validateNewPassword(obj: unknown) {
-  const schema = Joi.object({
-    password: passwordComplexity().required(),
-  });
-  return schema.validate(obj);
-}
-
-function validationGoogleAuth(obj: unknown) {
-  const schema = Joi.object({
-    googleToken: Joi.string().required().min(100),
-  });
-  return schema.validate(obj);
-}
-
-export {
-  User,
-  validationRegisterUser,
-  validationLoginUser,
-  validationUpdateUser,
-  validateEmail,
-  validateNewPassword,
-  validationGoogleAuth,
-};
+export { User };

@@ -1,5 +1,4 @@
 import mongoose, { Schema, type Model, type Types } from "mongoose";
-import Joi from "joi";
 
 export type PostImage = {
   url: string;
@@ -99,24 +98,4 @@ PostSchema.index({ category: 1, createdAt: -1 });
 
 const Post: Model<PostDoc> = mongoose.model("Post", PostSchema);
 
-function validationCreatePost(obj: unknown) {
-  const schema = Joi.object({
-    title: Joi.string().trim().min(2).max(100).required(),
-    description: Joi.string().trim().min(10).required(),
-    category: Joi.string().required(),
-    excerpt: Joi.string().trim().max(240).allow(""),
-  });
-  return schema.validate(obj);
-}
-
-function validationUpdatePost(obj: unknown) {
-  const schema = Joi.object({
-    title: Joi.string().trim().min(2).max(100),
-    description: Joi.string().trim().min(10),
-    category: Joi.string(),
-    excerpt: Joi.string().trim().max(240).allow(""),
-  });
-  return schema.validate(obj);
-}
-
-export { Post, validationCreatePost, validationUpdatePost };
+export { Post };

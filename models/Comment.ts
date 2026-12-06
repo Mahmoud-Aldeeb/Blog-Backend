@@ -1,5 +1,4 @@
 import mongoose, { Schema, type Model, type Types } from "mongoose";
-import Joi from "joi";
 
 export interface CommentDoc {
   postId: Types.ObjectId;
@@ -69,21 +68,4 @@ CommentSchema.index({ postId: 1, createdAt: -1 });
 
 const Comment: Model<CommentDoc> = mongoose.model("Comment", CommentSchema);
 
-// validate Create Comment
-function validationCreateComment(obj: unknown) {
-  const schema = Joi.object({
-    postId: Joi.string().required(),
-    text: Joi.string().required(),
-    parentId: Joi.string().hex().length(24).allow(null, ""),
-  });
-  return schema.validate(obj);
-}
-
-function validationUpdateComment(obj: unknown) {
-  const schema = Joi.object({
-    text: Joi.string().required(),
-  });
-  return schema.validate(obj);
-}
-
-export { Comment, validationCreateComment, validationUpdateComment };
+export { Comment };
