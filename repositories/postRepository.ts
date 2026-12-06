@@ -43,6 +43,9 @@ export const findLikedBy = (id: string) =>
 
 export const count = (): Promise<number> => Post.countDocuments();
 
+export const countByFilter = (filter: QueryFilter<PostDoc>): Promise<number> =>
+  Post.countDocuments(filter);
+
 export const create = (data: Partial<PostDoc>) => Post.create(data);
 
 export const updateById = (id: string, update: UpdateQuery<PostDoc>) =>

@@ -9,6 +9,10 @@ export const PEOPLE_PER_PAGE = 30;
 
 export const findByEmail = (email: string) => User.findOne({ email });
 
+/** Everyone whose username matches, for a post search that includes authors. */
+export const findIdsByUsername = async (pattern: RegExp): Promise<Types.ObjectId[]> =>
+  (await User.find({ username: pattern }).select("_id").lean()).map((user) => user._id);
+
 export const findById = (id: string) => User.findById(id);
 
 export const findByIdWithoutPassword = (id: string) => User.findById(id).select("-password");

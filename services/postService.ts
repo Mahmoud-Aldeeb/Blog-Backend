@@ -59,6 +59,42 @@ export const listFeed = async (params: {
   return decorate(posts);
 };
 
+/** Turns what someone typed into a literal pattern, not a regular expression. */
+const literalPattern = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+
+/**
+ * Search across the title, the body and the author's name. Paged like the
+ * feed, newest first, and shaped like the feed so the same cards render.
+ */
+export const searchPosts = async (params: { q?: string; pageNumber?: string }) => {
+  const q = (params.q ?? "").trim();
+  const page = Math.max(Number.parseInt(params.pageNumber ?? "1", 10) || 1, 1);
+  if (q.length < 2) return { query: q, results: [], total: 0, page, hasMore: false };
+
+  const pattern = literalPattern(q);
+  const authorIds = await userRepository.findIdsByUsername(pattern);
+  const filter = {
+    $or: [
+      { title: pattern },
+      { description: pattern },
+      ...(authorIds.length ? [{ user: { $in: authorIds } }] : []),
+    ],
+  };
+
+  const [posts, total] = await Promise.all([
+    postRepository.findFeedPage(filter, (page - 1) * FEED_PAGE_SIZE, FEED_PAGE_SIZE),
+    postRepository.countByFilter(filter),
+  ]);
+
+  return {
+    query: q,
+    results: await decorate(posts),
+    total,
+    page,
+    hasMore: page * FEED_PAGE_SIZE < total,
+  };
+};
+
 export const getPost = async (id: string) => {
   const post = await postRepository.findDetailedById(id);
   if (!post) throw ApiError.notFound("Post not found");

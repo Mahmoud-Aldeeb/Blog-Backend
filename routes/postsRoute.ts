@@ -10,6 +10,7 @@ import {
   toggleLikeCtrl,
   getPostLikersCtrl,
   getFollowingFeedCtrl,
+  searchPostsCtrl,
 } from "../controllers/postsController";
 import { verifyToken } from "../middlewares/verifyToken";
 import { photoUpload, handleUploadErrors } from "../middlewares/photoUpload";
@@ -27,6 +28,9 @@ router.route("/count").get(getPostCountCtrl);
 
 // /api/posts/following
 router.route("/following").get(verifyToken, getFollowingFeedCtrl);
+
+// /api/posts/search
+router.route("/search").get(searchPostsCtrl);
 
 // /api/posts/:id
 router

@@ -25,6 +25,13 @@ export const getAllPostsCtrl = asyncHandler(async (req: Request, res: Response) 
   res.status(200).json(posts);
 });
 
+/** GET /api/posts/search?q=&pageNumber= — public */
+export const searchPostsCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(
+    await postService.searchPosts({ q: query(req, "q"), pageNumber: query(req, "pageNumber") })
+  );
+});
+
 /** GET /api/posts/:id — public */
 export const getSinglePostCtrl = asyncHandler(async (req: Request, res: Response) => {
   const post = await postService.getPost(param(req, "id"));
