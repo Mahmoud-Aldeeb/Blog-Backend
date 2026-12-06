@@ -24,7 +24,7 @@ export const registerUserCtrl = asyncHandler(async (req, res) => {
 
   // is user already exists
   let user = await User.findOne({ email: req.body.email });
-  if (user) return res.status(400).send("User already exists");
+  if (user) return res.status(400).json({ message: "User already exists" });
 
   // hash the password
   const salt = await bcrypt.genSalt(10);
@@ -83,7 +83,7 @@ export const loginUserCtrl = asyncHandler(async (req, res) => {
   if (!user)
     return res
       .status(400)
-      .send("User already exists, Invalid email or password");
+      .json({ message: "User already exists, invalid email or password" });
 
   // check the password
   const isPasswordMatch = await bcrypt.compare(

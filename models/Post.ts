@@ -92,6 +92,11 @@ PostSchema.virtual("commentCount", {
   count: true,
 });
 
+// The feed reads newest first and filters by category; without these two the
+// list query scans the whole collection once it grows.
+PostSchema.index({ createdAt: -1 });
+PostSchema.index({ category: 1, createdAt: -1 });
+
 const Post: Model<PostDoc> = mongoose.model("Post", PostSchema);
 
 function validationCreatePost(obj: unknown) {

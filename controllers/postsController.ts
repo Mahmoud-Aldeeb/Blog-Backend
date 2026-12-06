@@ -16,8 +16,6 @@ import { processImage, validateImageSize, cleanupTempFiles } from "../middleware
 
 export const createPostCtrl = asyncHandler(async (req, res) => {
   console.log("Create post request received");
-  console.log("Request file:", req.file);
-  console.log("Request body:", req.body);
 
   // 1. التحقق من وجود الملف بشكل أكثر دقة
   if (!req.file) {
@@ -184,26 +182,23 @@ export const getAllPostsCtrl = asyncHandler(async (req, res) => {
 
   const posts = await postsQuery;
 
-  // حساب commentCount يدويًا لكل post
-  const postsWithCommentCount = await Promise.all(
-    posts.map(async (post) => {
-      // استخدام $size بأمان من خلال aggregation منفصل
-      const commentCountResult = await Comment.aggregate([
-        { $match: { postId: post._id } },
-        { $group: { _id: null, count: { $sum: 1 } } },
-      ]);
-
-      const commentCount =
-        commentCountResult.length > 0 ? commentCountResult[0].count : 0;
-
-      return {
-        ...post,
-        commentCount,
-        // إضافة حقل comments إذا كان موجودًا
-        comments: post.comments || [],
-      };
-    }),
+  // One query for the whole page instead of one per post. With six posts the
+  // old loop cost six round trips to the database on every feed request.
+  const counts = posts.length
+    ? await Comment.aggregate([
+        { $match: { postId: { $in: posts.map((post) => post._id) } } },
+        { $group: { _id: "$postId", count: { $sum: 1 } } },
+      ])
+    : [];
+  const countByPost = new Map(
+    counts.map((row) => [String(row._id), row.count])
   );
+
+  const postsWithCommentCount = posts.map((post) => ({
+    ...post,
+    commentCount: countByPost.get(String(post._id)) || 0,
+    comments: post.comments || [],
+  }));
 
   // تحسين روابط الصور
   const optimizedPosts = postsWithCommentCount.map((post) => {

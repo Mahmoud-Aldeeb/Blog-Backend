@@ -61,10 +61,9 @@ app.use(
         return callback(null, true);
       }
 
-      return callback(
-        new Error(`CORS blocked for origin: ${normalizedOrigin}`),
-        false,
-      );
+      // Not an error: the request simply gets no CORS headers. Raising here
+      // turned every request from an unknown origin into a 500.
+      return callback(null, false);
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
@@ -101,6 +100,19 @@ const limiter = rateLimit({
   },
 });
 app.use("/api/", limiter);
+
+// Sign-in and password reset get their own, much tighter budget. The general
+// limiter above is generous on purpose, so guessing passwords there would only
+// be slowed down, not stopped.
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many attempts. Try again in 15 minutes." },
+});
+app.use("/api/auth", authLimiter);
+app.use("/api/password", authLimiter);
 
 // router
 app.use("/api/auth", authRoute);

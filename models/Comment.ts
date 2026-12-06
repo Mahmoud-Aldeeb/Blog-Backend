@@ -64,6 +64,9 @@ const CommentSchema = new Schema<CommentDoc>(
   }
 );
 
+// Every post page counts its comments and every comment list filters by post.
+CommentSchema.index({ postId: 1, createdAt: -1 });
+
 const Comment: Model<CommentDoc> = mongoose.model("Comment", CommentSchema);
 
 // validate Create Comment

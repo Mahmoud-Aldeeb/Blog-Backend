@@ -6,8 +6,11 @@ import type { AuthPayload } from "../types/express";
 function verifyToken(req: Request, res: Response, next: NextFunction): void {
   const authToken = req.headers.authorization;
 
-  if (authToken) {
-    const token = authToken.split(" ")[1].replace(/[\x00-\x1F\x7F\n\r\t]/g, "");
+  // A header like "Bearer" with nothing after it used to throw here and come
+  // back as a 500. Anything that is not a usable token is a 401.
+  const token = authToken?.split(" ")[1]?.replace(/[\x00-\x1F\x7F\n\r\t]/g, "");
+
+  if (token) {
 
     try {
       const decoded = jwt.verify(
@@ -17,12 +20,11 @@ function verifyToken(req: Request, res: Response, next: NextFunction): void {
       req.user = decoded;
       next();
     } catch (error: any) {
-      console.log(error);
-      res.status(401).json({ message: (error as Error).message });
+      res.status(401).json({ message: "Invalid or expired token" });
       return;
     }
   } else {
-    res.status(401).json({ message: "no token provided" });
+    res.status(401).json({ message: "No token provided" });
     return;
   }
 }
