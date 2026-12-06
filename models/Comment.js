@@ -25,6 +25,17 @@ const CommentSchema = new mongoose.Schema(
       type: Object,
       required: true,
     },
+    // Set on a reply: the top-level comment it hangs under. Replies stay one
+    // level deep, so a reply to a reply points at the same top-level comment.
+    parentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Comment",
+      default: null,
+    },
+    // Who a reply is addressed to, shown when it answers another reply.
+    replyToUsername: {
+      type: String,
+    },
     likes: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -44,6 +55,7 @@ function validationCreateComment(obj) {
   const schema = Joi.object({
     postId: Joi.string().required(),
     text: Joi.string().required(),
+    parentId: Joi.string().hex().length(24).allow(null, ""),
   });
   return schema.validate(obj);
 }
