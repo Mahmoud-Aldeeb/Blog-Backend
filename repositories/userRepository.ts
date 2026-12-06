@@ -33,6 +33,15 @@ export const findByUsernames = async (usernames: string[]) => {
     >();
 };
 
+/** A few usernames that start with what someone typed, for @mentions. */
+export const findUsernamesStartingWith = async (fragment: string, limit: number) => {
+  const pattern = new RegExp(`^${fragment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+  return await User.find({ username: pattern })
+    .select("username profilePhoto")
+    .limit(limit)
+    .lean<{ _id: Types.ObjectId; username: string; profilePhoto?: { url?: string } }[]>();
+};
+
 export const findById = (id: string) => User.findById(id);
 
 export const findByIdWithoutPassword = (id: string) => User.findById(id).select("-password");

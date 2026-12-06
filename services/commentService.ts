@@ -17,16 +17,14 @@ const mentionedUsernames = (text: string): string[] => {
 
 const notifyMentions = async (
   actorId: string,
-  comment: { _id: unknown; postId: unknown; text: string },
-  alreadyTold: string[]
+  comment: { _id: unknown; postId: unknown; text: string }
 ) => {
   const names = mentionedUsernames(comment.text);
   if (!names.length) return;
   const people = await userRepository.findByUsernames(names);
   for (const person of people) {
-    // notify() drops the author's own name; someone already told about this
-    // comment (the post's writer, or the person answered) is not told twice.
-    if (alreadyTold.includes(String(person._id))) continue;
+    // notify() drops the author's own name, and its upsert means one mention
+    // per person per comment however many times they are named.
     await notificationService.notify(person._id, actorId, "mention", {
       post: comment.postId as never,
       comment: comment._id as never,
@@ -78,7 +76,7 @@ export const createComment = async (user: AuthenticatedUser, body: unknown) => {
       post: input.postId,
       comment: created._id,
     });
-    await notifyMentions(user._id, created, [repliedToUser.toString()]);
+    await notifyMentions(user._id, created);
     const post = await postRepository.findByIdLean(input.postId);
     void notificationEmailService.sendCommentEmail({
       kind: "reply",
@@ -96,7 +94,7 @@ export const createComment = async (user: AuthenticatedUser, body: unknown) => {
         post: post._id,
         comment: created._id,
       });
-      await notifyMentions(user._id, created, [post.user.toString()]);
+      await notifyMentions(user._id, created);
       void notificationEmailService.sendCommentEmail({
         kind: "comment",
         recipientId: post.user.toString(),

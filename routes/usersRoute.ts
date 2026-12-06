@@ -12,6 +12,7 @@ import {
   followStateCtrl,
   getFollowersCtrl,
   getFollowingCtrl,
+  searchUsernamesCtrl,
 } from "../controllers/usersController";
 import {
   verifyTokenAndAdmin,
@@ -23,6 +24,9 @@ import validateObjectId from "../middlewares/validateObjectId";
 import { photoUpload, handleUploadErrors } from "../middlewares/photoUpload";
 
 const router = Router();
+
+// /api/users/search — usernames for @mentions
+router.route("/search").get(searchUsernamesCtrl);
 
 // /api/users/profile
 router.route("/profile").get(verifyTokenAndAdmin, getAllUsersProfileCtrl);
