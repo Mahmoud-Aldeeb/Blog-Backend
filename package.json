@@ -40,6 +40,15 @@
     "xss-clean-types": "^1.0.2"
   },
   "devDependencies": {
-    "nodemon": "^3.1.11"
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/hpp": "^0.2.7",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "nodemon": "^3.1.11",
+    "typescript": "^7.0.2"
   }
 }

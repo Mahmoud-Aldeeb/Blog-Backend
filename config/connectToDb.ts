@@ -1,30 +1,29 @@
-// const mongoose = require("mongoose");
-
-// module.exports = async () => {
-//   try {
-//     await mongoose.connect(process.env.MONGO_URI);
-//     console.log("DB is connected....");
-//   } catch (error) {
-//     console.log("Connection Faild To MongoDB!", error);
-//   }
-// };
-
-const mongoose = require("mongoose");
+import mongoose, { type Mongoose } from "mongoose";
 
 /**
  * MongoDB connection helper.
  *
  * Notes:
- * - In serverless environments (مثل Vercel), نفس الـ runtime قد يُعاد استخدامه بين requests.
- *   لذلك نعمل caching للـ connection لتجنب فتح connections جديدة في كل request.
+ * - In serverless environments (Vercel), the same runtime can be reused between
+ *   requests, so the connection is cached to avoid opening a new one each time.
  */
+type MongooseCache = {
+  conn: Mongoose | null;
+  promise: Promise<Mongoose> | null;
+};
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __mongoose_cache: MongooseCache | undefined;
+}
+
 let cached = global.__mongoose_cache;
 
 if (!cached) {
   cached = global.__mongoose_cache = { conn: null, promise: null };
 }
 
-const connectToDb = async () => {
+const connectToDb = async (): Promise<Mongoose> => {
   if (cached.conn) return cached.conn;
 
   if (!process.env.MONGO_URI) {
@@ -48,4 +47,4 @@ const connectToDb = async () => {
   return cached.conn;
 };
 
-module.exports = connectToDb;
+export default connectToDb;
