@@ -15,6 +15,10 @@ export interface UserDoc {
   password?: string;
   profilePhoto: ProfilePhoto;
   bio?: string;
+  /** Comment emails: on unless the reader turned them off from an email. */
+  notificationEmails?: boolean;
+  /** Created the first time a comment email goes out, and then kept. */
+  emailUnsubToken?: string | null;
   isAdmin: boolean;
   isAccountVerified: boolean;
   googleId?: string;
@@ -69,6 +73,14 @@ const UserSchema = new Schema<UserDoc, UserModel, UserMethods>(
         url: "https://media.istockphoto.com/id/512830984/photo/icon-man-on-a-white-background-3d-render.jpg?s=612x612&w=is&k=20&c=Gt5zB5VkyrCjJ-G-yBwa-O2mFgDHuUykth9FGnPlv4w=",
         publicId: null,
       },
+    },
+    notificationEmails: {
+      type: Boolean,
+      default: true,
+    },
+    emailUnsubToken: {
+      type: String,
+      default: null,
     },
     bio: {
       type: String,

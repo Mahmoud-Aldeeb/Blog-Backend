@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import asyncHandler from "../utils/asyncHandler";
 import { param, query } from "../utils/params";
 import * as notificationService from "../services/notificationService";
+import * as notificationEmailService from "../services/notificationEmailService";
 import { parsePage } from "../domain/dto";
 import { PER_PAGE } from "../repositories/notificationRepository";
 
@@ -9,6 +10,11 @@ import { PER_PAGE } from "../repositories/notificationRepository";
 export const listNotificationsCtrl = asyncHandler(async (req: Request, res: Response) => {
   const { page } = parsePage(query(req, "page"), PER_PAGE);
   res.status(200).json(await notificationService.list(req.user._id, page));
+});
+
+/** GET /api/notifications/email-unsubscribe/:token — public, from the email */
+export const emailUnsubscribeCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await notificationEmailService.unsubscribeEmails(param(req, "token")));
 });
 
 /** GET /api/notifications/unread-count — private */

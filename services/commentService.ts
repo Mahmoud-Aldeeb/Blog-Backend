@@ -1,5 +1,6 @@
 import * as notificationService from "./notificationService";
 import * as notificationRepository from "../repositories/notificationRepository";
+import * as notificationEmailService from "./notificationEmailService";
 import * as postRepository from "../repositories/postRepository";
 import { ApiError } from "../domain/errors";
 import type { AuthenticatedUser } from "../domain/dto";
@@ -52,12 +53,31 @@ export const createComment = async (user: AuthenticatedUser, body: unknown) => {
       post: input.postId,
       comment: created._id,
     });
+    const post = await postRepository.findByIdLean(input.postId);
+    void notificationEmailService.sendCommentEmail({
+      kind: "reply",
+      recipientId: repliedToUser.toString(),
+      actorId: user._id,
+      actor: profile.username,
+      postId: input.postId,
+      postTitle: post?.title ?? "your post",
+      commentText: created.text,
+    });
   } else {
     const post = await postRepository.findByIdLean(input.postId);
     if (post) {
       await notificationService.notify(post.user, user._id, "comment", {
         post: post._id,
         comment: created._id,
+      });
+      void notificationEmailService.sendCommentEmail({
+        kind: "comment",
+        recipientId: post.user.toString(),
+        actorId: user._id,
+        actor: profile.username,
+        postId: input.postId,
+        postTitle: post.title,
+        commentText: created.text,
       });
     }
   }

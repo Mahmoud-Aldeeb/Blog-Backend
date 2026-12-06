@@ -27,6 +27,16 @@ export const frontendUrl = (): string => {
   return url.endsWith("/") ? url.slice(0, -1) : url;
 };
 
+/**
+ * Where mail goes out. Gmail over its service name unless SMTP_HOST is set,
+ * which a test or another provider can use without touching the code.
+ */
+export const smtpOverride = (): { host: string; port: number } | null => {
+  const host = read("SMTP_HOST", "");
+  if (!host) return null;
+  return { host, port: Number(read("SMTP_PORT", "587")) };
+};
+
 export const emailCredentials = (): { address: string; password: string } => ({
   address: read("APP_EMAIL_ADDRESS"),
   password: read("APP_EMAIL_PASSWORD"),

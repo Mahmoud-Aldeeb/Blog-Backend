@@ -1,13 +1,15 @@
 import nodemailer from "nodemailer";
-import { emailCredentials } from "../config/env";
+import { emailCredentials, smtpOverride } from "../config/env";
 
 const sendEmail = async (userEmail: string, subject: string, htmlTemplate: string): Promise<void> => {
   try {
     const { address, password } = emailCredentials();
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: { user: address, pass: password },
-    });
+    const override = smtpOverride();
+    const transporter = nodemailer.createTransport(
+      override
+        ? { host: override.host, port: override.port, secure: false, ignoreTLS: true, auth: { user: address, pass: password } }
+        : { service: "gmail", auth: { user: address, pass: password } }
+    );
 
     const info = await transporter.sendMail({
       from: address,
