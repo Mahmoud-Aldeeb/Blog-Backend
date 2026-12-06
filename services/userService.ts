@@ -1,3 +1,5 @@
+import * as notificationService from "./notificationService";
+import * as notificationRepository from "../repositories/notificationRepository";
 import bcrypt from "bcryptjs";
 import type { Types } from "mongoose";
 import { ApiError, errorMessage } from "../domain/errors";
@@ -117,6 +119,7 @@ export const deleteAccount = async (id: string) => {
 
   await postRepository.deleteByAuthor(user._id);
   await commentRepository.deleteByAuthor(user._id);
+  await notificationRepository.deleteInvolvingUser(user._id);
   await userRepository.deleteById(id);
   return { message: "User deleted successfully" };
 };
@@ -127,6 +130,7 @@ export const follow = async (meId: string, targetId: string) => {
   if (!target) throw ApiError.notFound("User not found");
 
   await userRepository.addFollowing(meId, target._id);
+  await notificationService.notify(target._id, meId, "follow");
   return { isFollowing: true, followersCount: await userRepository.countFollowers(targetId) };
 };
 
@@ -135,6 +139,7 @@ export const unfollow = async (meId: string, targetId: string) => {
   if (!target) throw ApiError.notFound("User not found");
 
   await userRepository.removeFollowing(meId, target._id);
+  await notificationService.retract(target._id, meId, "follow");
   return { isFollowing: false, followersCount: await userRepository.countFollowers(targetId) };
 };
 

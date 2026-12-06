@@ -129,6 +129,17 @@ All paths are prefixed with `/api`.
 | GET | `/comments/:id/likes?page=1` | public, 30 per page |
 | PUT | `/comments/like/:id` | logged in, toggles |
 
+### Notifications
+
+Created as a side effect of a like on a post or comment, a comment, a reply and a follow. Nobody is notified about their own actions. Liking again does not add a second one, and unliking or unfollowing removes it. Deleting a post or comment removes its notifications. A failure to write one never fails the action that caused it.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/notifications?page=1` | logged in, own only, 20 per page, newest first |
+| GET | `/notifications/unread-count` | logged in |
+| PUT | `/notifications/read-all` | logged in |
+| PUT | `/notifications/:id/read` | logged in, own only |
+
 ### Categories and password
 
 | Method | Path | Access |

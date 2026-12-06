@@ -1,3 +1,6 @@
+import * as notificationService from "./notificationService";
+import * as notificationRepository from "../repositories/notificationRepository";
+import * as postRepository from "../repositories/postRepository";
 import { ApiError } from "../domain/errors";
 import type { AuthenticatedUser } from "../domain/dto";
 import * as commentRepository from "../repositories/commentRepository";
@@ -21,6 +24,7 @@ export const createComment = async (user: AuthenticatedUser, body: unknown) => {
   // deep: answering a reply attaches to that reply's top-level comment.
   let parentId = null;
   let replyToUsername: string | undefined;
+  let repliedToUser: import("mongoose").Types.ObjectId | null = null;
   if (input.parentId) {
     const parent = await commentRepository.findById(input.parentId);
     if (!parent) throw ApiError.notFound("Comment to reply to not found");
@@ -29,9 +33,10 @@ export const createComment = async (user: AuthenticatedUser, body: unknown) => {
     }
     parentId = parent.parentId || parent._id;
     replyToUsername = parent.username;
+    repliedToUser = parent.user;
   }
 
-  return commentRepository.create({
+  const created = await commentRepository.create({
     postId: input.postId as unknown as import("mongoose").Types.ObjectId,
     text: input.text,
     user: user._id as unknown as import("mongoose").Types.ObjectId,
@@ -40,6 +45,23 @@ export const createComment = async (user: AuthenticatedUser, body: unknown) => {
     parentId,
     replyToUsername,
   });
+
+  // A reply tells the person it answers; a top-level comment tells the author.
+  if (repliedToUser) {
+    await notificationService.notify(repliedToUser, user._id, "reply", {
+      post: input.postId,
+      comment: created._id,
+    });
+  } else {
+    const post = await postRepository.findByIdLean(input.postId);
+    if (post) {
+      await notificationService.notify(post.user, user._id, "comment", {
+        post: post._id,
+        comment: created._id,
+      });
+    }
+  }
+  return created;
 };
 
 export const listAllComments = () => commentRepository.findAllWithAuthor();
@@ -51,9 +73,11 @@ export const deleteComment = async (user: AuthenticatedUser, id: string) => {
     throw ApiError.unauthorized("Unauthorized");
   }
 
+  const replyIds = await commentRepository.findReplyIds(id);
   await commentRepository.deleteById(id);
-  // Replies go with the comment they answer.
+  // Replies go with the comment they answer, and so do their notifications.
   await commentRepository.deleteRepliesOf(id);
+  await notificationRepository.deleteByComments([id, ...replyIds]);
   return { message: "Comment deleted successfully", postId: comment._id };
 };
 
@@ -74,9 +98,13 @@ export const toggleLike = async (userId: string, commentId: string) => {
   if (!comment) throw ApiError.notFound("Comment not found");
 
   const alreadyLiked = comment.likes.some((id) => id.toString() === userId);
-  return alreadyLiked
-    ? commentRepository.pullLike(commentId, userId)
-    : commentRepository.pushLike(commentId, userId);
+  const updated = alreadyLiked
+    ? await commentRepository.pullLike(commentId, userId)
+    : await commentRepository.pushLike(commentId, userId);
+  const refs = { post: comment.postId, comment: comment._id };
+  if (alreadyLiked) await notificationService.retract(comment.user, userId, "like_comment", refs);
+  else await notificationService.notify(comment.user, userId, "like_comment", refs);
+  return updated;
 };
 
 export const listLikers = async (commentId: string, page: number) => {

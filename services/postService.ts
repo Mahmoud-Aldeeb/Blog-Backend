@@ -1,3 +1,5 @@
+import * as notificationService from "./notificationService";
+import * as notificationRepository from "../repositories/notificationRepository";
 import { ApiError, errorMessage } from "../domain/errors";
 import type { PostUpdateInput } from "../domain/dto";
 import { isProduction } from "../config/env";
@@ -178,6 +180,7 @@ export const deletePost = async (user: AuthenticatedUser, id: string) => {
   await postRepository.deleteById(id);
   await mediaService.discardImage(post.image.publicId as string);
   await commentRepository.deleteByPost(post._id);
+  await notificationRepository.deleteByPost(post._id);
   return { message: "Post deleted successfully", postId: post._id };
 };
 
@@ -186,7 +189,13 @@ export const toggleLike = async (userId: string, postId: string) => {
   if (!post) throw ApiError.notFound("Post not found");
 
   const alreadyLiked = post.likes.some((id) => id.toString() === userId);
-  return postRepository.updateById(postId, alreadyLiked ? { $pull: { likes: userId } } : { $push: { likes: userId } });
+  const updated = await postRepository.updateById(
+    postId,
+    alreadyLiked ? { $pull: { likes: userId } } : { $push: { likes: userId } }
+  );
+  if (alreadyLiked) await notificationService.retract(post.user, userId, "like_post", { post: post._id });
+  else await notificationService.notify(post.user, userId, "like_post", { post: post._id });
+  return updated;
 };
 
 export const listLikers = async (postId: string, page: number) => {

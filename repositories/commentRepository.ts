@@ -20,6 +20,9 @@ export const updateText = (id: string, text: string) =>
 
 export const deleteById = (id: string) => Comment.findByIdAndDelete(id);
 
+export const findReplyIds = async (parentId: string): Promise<string[]> =>
+  (await Comment.find({ parentId }).select("_id").lean()).map((c) => String(c._id));
+
 /** Replies go with the comment they answer. */
 export const deleteRepliesOf = (parentId: string) => Comment.deleteMany({ parentId });
 
