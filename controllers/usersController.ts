@@ -37,6 +37,16 @@ export const deleteUserProfileCtrl = asyncHandler(async (req: Request, res: Resp
   res.status(200).json(await userService.deleteAccount(param(req, "id")));
 });
 
+/** GET /api/users/search?q= — public, usernames for the @mention list */
+export const searchUsernamesCtrl = asyncHandler(async (req: Request, res: Response) => {
+  const q = (query(req, "q") ?? "").trim();
+  if (q.length < 1) {
+    res.status(200).json({ users: [] });
+    return;
+  }
+  res.status(200).json({ users: await userService.searchUsernames(q) });
+});
+
 /** POST /api/users/follow/:id — private */
 export const followUserCtrl = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json(await userService.follow(req.user._id, param(req, "id")));

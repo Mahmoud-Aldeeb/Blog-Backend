@@ -126,6 +126,16 @@ export const deleteAccount = async (id: string) => {
   return { message: "User deleted successfully" };
 };
 
+/** Six names at most: enough to choose from, short enough to read. */
+export const searchUsernames = async (fragment: string) => {
+  const people = await userRepository.findUsernamesStartingWith(fragment.slice(0, 30), 6);
+  return people.map((person) => ({
+    _id: person._id,
+    username: person.username,
+    profilePhoto: person.profilePhoto,
+  }));
+};
+
 export const follow = async (meId: string, targetId: string) => {
   if (meId === targetId) throw ApiError.badRequest("You cannot follow yourself");
   const target = await userRepository.findById(targetId);

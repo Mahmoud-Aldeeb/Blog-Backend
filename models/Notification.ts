@@ -1,6 +1,13 @@
 import mongoose, { Schema, type Model, type Types } from "mongoose";
 
-export const NOTIFICATION_TYPES = ["like_post", "like_comment", "comment", "reply", "follow"] as const;
+export const NOTIFICATION_TYPES = [
+  "like_post",
+  "like_comment",
+  "comment",
+  "reply",
+  "follow",
+  "mention",
+] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export interface NotificationDoc {
