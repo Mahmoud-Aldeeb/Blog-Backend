@@ -92,3 +92,55 @@ export const listSends = (limit = 20) => sendRepository.findSends(limit);
 
 /** Sends that still have addresses waiting, oldest first. */
 export const openSends = (limit = 5) => sendRepository.findOpen(limit);
+
+/** How many unfinished sends one run picks up at a time. */
+const MAX_OPEN_SENDS = 10;
+
+/**
+ * How long one scheduled run keeps sending before it hands what is left to the
+ * next one. The function limit is five minutes, so this stops a minute early
+ * and leaves room to answer the request.
+ */
+export const DRAIN_BUDGET_MS = 240_000;
+
+type DrainResult = {
+  sendId: string;
+  done?: boolean;
+  remaining?: number;
+  sent?: number;
+  failed?: number;
+  error?: string;
+};
+
+/**
+ * Drains the queue: every unfinished send, batch after batch, until nothing is
+ * pending or the time budget runs out. A run that stops early leaves the rest
+ * pending, so the next run carries on from there. One send that throws does not
+ * stop the others.
+ */
+export const drainQueue = async (budgetMs = DRAIN_BUDGET_MS) => {
+  const deadline = Date.now() + budgetMs;
+  const results: DrainResult[] = [];
+
+  while (Date.now() < deadline) {
+    const open = await openSends(MAX_OPEN_SENDS);
+    if (!open.length) break;
+
+    let progressed = false;
+    for (const send of open) {
+      if (Date.now() >= deadline) break;
+      const sendId = String(send._id);
+      try {
+        const result = await runBatch(sendId);
+        results.push({ sendId, ...result });
+        if (!result.done) progressed = true;
+      } catch (error) {
+        results.push({ sendId, error: errorMessage(error) });
+      }
+    }
+    if (!progressed) break;
+  }
+
+  const left = await openSends(MAX_OPEN_SENDS);
+  return { runs: results.length, complete: left.length === 0, results };
+};

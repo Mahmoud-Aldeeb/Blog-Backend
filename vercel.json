@@ -12,10 +12,11 @@
     }
   ],
   "installCommand": "npm ci --include=dev",
-  "crons": [
-    {
+  "schedules": {
+    "newsletter-batch": {
+      "schedule": "*/15 * * * *",
       "path": "/api/newsletter/cron/batch",
-      "schedule": "*/15 * * * *"
+      "requestMethod": "GET"
     }
-  ]
+  }
 }

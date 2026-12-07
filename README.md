@@ -155,6 +155,7 @@ Created as a side effect of a like on a post or comment, a comment, a reply and 
 | GET | `/newsletter/subscribers?page=1` | admin, counts by state and the list |
 | POST | `/newsletter/send/:postId` | admin, queues a post for the confirmed list |
 | POST | `/newsletter/send/:sendId/batch` | admin, sends the next 20, safe to repeat |
+| GET | `/newsletter/cron/batch` | scheduler only, needs the `CRON_SECRET` bearer token, drains the queue |
 | GET | `/newsletter/sends` | admin, what went out and how it ended |
 | GET | `/categories/count` | public |
 | POST | `/categories` | admin |
@@ -167,7 +168,7 @@ Created as a side effect of a like on a post or comment, a comment, a reply and 
 
 Vercel builds the project and serves the compiled app:
 
-- `vercel.json` sets `buildCommand: npm run build` and `installCommand: npm ci --include=dev`, routes every path to `api/index`, and bundles `dist/**` with the function.
+- `vercel.json` sets `buildCommand: npm run build` and `installCommand: npm ci --include=dev`, routes every path to `api/index`, and bundles `dist/**` with the function. Its `schedules` entry calls `/api/newsletter/cron/batch` every 15 minutes; Vercel sends the `CRON_SECRET` as a bearer token, and the route refuses to run without it.
 - `api/index.js` requires `../dist/app` and exports the Express app. No listener is started there.
 - TypeScript and the `@types` packages are regular dependencies, because the build needs them.
 - `tsconfig.json` deliberately does not set `compilerOptions.types`. Vercel type-checks the function entry, and forcing the `node` type library there fails when the type package is not in the function bundle.
