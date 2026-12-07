@@ -8,7 +8,10 @@ import {
   runBatchCtrl,
   listSendsCtrl,
   cronBatchCtrl,
+  removeSubscriberCtrl,
+  setSubscriberStatusCtrl,
 } from "../controllers/newsletterController";
+import validateObjectId from "../middlewares/validateObjectId";
 import { subscribeLimiter } from "../config/rateLimiters";
 import cronAuth from "../middlewares/cronAuth";
 import { verifyTokenAndAdmin } from "../middlewares/verifyToken";
@@ -36,5 +39,9 @@ router.route("/sends").get(verifyTokenAndAdmin, listSendsCtrl);
 
 // /api/newsletter/subscribers
 router.route("/subscribers").get(verifyTokenAndAdmin, listSubscribersCtrl);
+router
+  .route("/subscribers/:id")
+  .delete(validateObjectId, verifyTokenAndAdmin, removeSubscriberCtrl)
+  .patch(validateObjectId, verifyTokenAndAdmin, setSubscriberStatusCtrl);
 
 export default router;
