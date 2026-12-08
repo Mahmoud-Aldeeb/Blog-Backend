@@ -175,7 +175,7 @@ Vercel builds the project and serves the compiled app:
 
 ## Numbers
 
-Measured on the live frontend before this release (December 2026), Chrome via Puppeteer against production, warm cache, three runs, median shown. The feed page is `/posts`, which is the infinite-scroll view. These are a dated baseline, not a claim about the branch: nothing in the tables below was re-measured after the changes on this branch.
+Measured on the live frontend before this release (December 2026), Chrome via Puppeteer against production, warm cache, three runs, median shown. The feed page is `/posts`, which is the infinite-scroll view. These are a dated baseline, not a claim about the current build: nothing in the tables below was re-measured for the December 7 release.
 
 ### Page load
 
@@ -205,9 +205,9 @@ Measured on the live frontend before this release (December 2026), Chrome via Pu
 | `/sitemap.xml` | 47 URLs: home, feed, category feeds, and every post |
 | `/robots.txt` | allows everything except `/admin-dashboard`, points at the sitemap |
 | Post reachability | every post is linked from the feed, the writer's profile and the sitemap |
-| Per-post title and description | not in the served HTML as measured: the app is a single-page bundle, so the shell carries one site-wide title and description. The frontend branch adds a per-post metadata function; that is not released, so it is not claimed here |
+| Per-post title and description | served since December 7, 2026: a request for `/posts/details/<id>` returns that post's own `<title>` and meta description, plus `og:title`, `og:description`, `og:image` and `og:url`. The rest of the app is still one client-rendered bundle carrying the site-wide tags |
 
-Two things worth fixing later, both on the frontend:
+Both of the fixes listed here shipped on December 7, 2026, on the frontend:
 
-- The desktop layout shift (0.178) comes from the section under the hero moving about 44 px at 830 ms, when the content above it finishes loading. Reserving space for the hero image would take it under the 0.1 threshold.
-- Per-post metadata: the frontend branch serves real title, description and preview tags for a post through a small function in front of the app. The rest of the app stays client rendered, and the feed is still client rendered.
+- The home hero is gone: the feed is the landing page now (`/`), so the section that moved about 44 px under the hero is no longer on the page these numbers describe. The 0.178 above stays as the December baseline for the page it measured.
+- Per-post metadata is served: a small function in front of the app answers `/posts/details/<id>` with the post's own title, description and preview tags. The rest of the app, the feed included, is still client rendered.
