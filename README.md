@@ -82,7 +82,7 @@ Adding an endpoint: a schema in `validation/schemas.ts`, a query in the reposito
 
 ## API surface
 
-All paths are prefixed with `/api`. `GET /` returns a short JSON index of the routes, and `GET /api/health` returns uptime and environment.
+All paths are prefixed with `/api`. `GET /` returns a short JSON index of the routes, and `GET /api/health` returns uptime and environment. `GET /api-docs` renders the whole surface as one page, built from the routers themselves and from the Joi schema each route validates with, so it cannot drift from the code; `GET /api-docs/openapi.json` is the same description as JSON.
 
 ### Auth
 
@@ -170,7 +170,8 @@ All paths are prefixed with `/api`. `GET /` returns a short JSON index of the ro
 | --- | --- | --- |
 | POST | `/newsletter/subscribe` | public, sends the confirmation link, 10 per 15 minutes |
 | GET | `/newsletter/confirm/:token` | public, single use, 24 hours |
-| GET | `/newsletter/unsubscribe/:token` | public, works from any send, repeatable |
+| GET | `/newsletter/unsubscribe/:token` | public, reads the link and changes nothing |
+| POST | `/newsletter/unsubscribe/:token` | public, leaves the list, from any send, repeatable |
 | GET | `/newsletter/subscribers?page=1` | admin, counts by state and the list, 50 per page |
 | PATCH | `/newsletter/subscribers/:id` | admin, changes an address's state |
 | DELETE | `/newsletter/subscribers/:id` | admin |
@@ -199,7 +200,7 @@ A comment on your post and a reply to your comment also send one email. It respe
 ## Newsletter
 
 1. `POST /newsletter/subscribe` stores the address as pending and emails a confirmation link that works once, for 24 hours.
-2. `GET /newsletter/confirm/:token` moves it to confirmed. `GET /newsletter/unsubscribe/:token` moves it to left, from any send, as often as it is used.
+2. `GET /newsletter/confirm/:token` moves it to confirmed. On the unsubscribe link, `GET` only reads the token and `POST` on the same path moves the address to left, from any send, as often as it is used.
 3. `POST /newsletter/send/:postId` queues a post: one delivery row per confirmed address, with that address's own unsubscribe token.
 4. `POST /newsletter/send/:sendId/batch` sends the next 20 and marks each delivery before the next batch can see it, so repeating the call never sends twice. A send that reaches the end is marked sent with its counts.
 5. `GET /newsletter/cron/batch` drains every unfinished send. `vercel.json` calls it every 15 minutes and Vercel sends `CRON_SECRET` as the bearer token; the route refuses to run without it.
@@ -224,7 +225,13 @@ A photo arrives as multipart form data. Multer takes the file, Sharp corrects it
 npm test
 ```
 
-`tsconfig.test.json` compiles the sources and the tests, then `node --test` runs them. The suite covers the public author projection: it builds a stored user with an email, an unsubscribe token and a password hash, runs every path that returns an author through `publicAuthor` and `publicProfile`, and fails if any of those values appears in the output. It also reads the compiled sources and fails if a query selects the private fields directly.
+`tsconfig.test.json` compiles the sources and the tests, then `node --test` runs them. The suites mount the real routers, guards and error handler over a real socket with the repositories stubbed, so nothing needs a database:
+
+- `auth`, `authGuard`, `posts`, `comments`, `newsletter`: what each route answers, what the guards refuse, and that a body failing its Joi schema never reaches a controller.
+- `publicAuthor`: builds a stored user with an email, an unsubscribe token and a password hash, runs every path that returns an author through `publicAuthor` and `publicProfile`, and fails if any of those values appears in the output. It also reads the compiled sources and fails if a query selects the private fields directly.
+- `apiDocs`: fails if a route the routers declare is missing from `/api-docs`, or if a guard is documented wrongly.
+
+CI runs `npm run build` and `npm test` on every push and pull request to `main` (`.github/workflows/ci.yml`).
 
 ## Deploying
 
@@ -253,6 +260,7 @@ repositories/          every Mongoose query, one file per collection
 models/                Mongoose schemas, virtuals, indexes
 middlewares/           auth guards, id validation, upload, the cron guard, one error handler
 utils/                 Cloudinary, email templates and sending, the Sharp pipeline, tokens
+docs/                  the /api-docs page: the endpoint prose, the OpenAPI builder, the renderer
 types/                 Express request typing
 tests/                 the public author tests
 docs/screenshots/      the images in this README
