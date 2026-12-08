@@ -29,7 +29,7 @@ type RouteLayer = {
   route?: {
     path: string;
     methods: Record<string, boolean>;
-    stack: { handle: unknown }[];
+    stack: { method?: string; handle: unknown }[];
   };
 };
 
@@ -79,11 +79,21 @@ export const discoverRoutes = (): DiscoveredRoute[] => {
     for (const layer of stack) {
       const route = layer.route;
       if (!route) continue;
-      const guards = guardsOf(route.stack.map((entry) => entry.handle));
       for (const method of Object.keys(route.methods)) {
         if (!route.methods[method]) continue;
+        // A path can carry different handlers per method, so the guard on this
+        // method is only the guard it declares itself: GET /api/categories is
+        // open even though POST on the same path is an admin route.
+        const handlers = route.stack
+          .filter((entry) => entry.method === method)
+          .map((entry) => entry.handle);
         const routePath = `${mount}${route.path === "/" ? "" : route.path}`;
-        routes.push({ method: method.toUpperCase(), routePath, params: paramsOf(routePath), guards });
+        routes.push({
+          method: method.toUpperCase(),
+          routePath,
+          params: paramsOf(routePath),
+          guards: guardsOf(handlers),
+        });
       }
     }
   }

@@ -39,6 +39,32 @@ test("the scheduled job is documented with its own secret", () => {
   assert.deepEqual(operation.security, [{ cronSecret: [] }]);
 });
 
+test("a path with an open method and a guarded one labels each method on its own", () => {
+  const securityOf = (path: string, method: string) =>
+    (doc.paths[path]?.[method] as { security?: unknown[]; description?: string } | undefined);
+
+  const categories = securityOf("/api/categories", "get");
+  assert.equal(categories?.security, undefined, "GET /api/categories has no guard");
+  assert.match(String(categories?.description), /Public/);
+  assert.deepEqual(securityOf("/api/categories", "post")?.security, [{ bearerAuth: [] }]);
+
+  const comments = securityOf("/api/comments", "get");
+  assert.match(String(comments?.description), /Admin only/);
+  assert.match(String(securityOf("/api/comments", "post")?.description), /signed-in reader/);
+
+  const onePost = securityOf("/api/posts/{id}", "get");
+  assert.equal(onePost?.security, undefined, "reading one post is public");
+  assert.deepEqual(securityOf("/api/posts/{id}", "delete")?.security, [{ bearerAuth: [] }]);
+
+  const profile = securityOf("/api/users/profile/{id}", "get");
+  assert.equal(profile?.security, undefined, "a public profile has no guard");
+  assert.match(String(securityOf("/api/users/profile/{id}", "put")?.description), /owner only/);
+  assert.match(
+    String(securityOf("/api/users/profile/{id}", "delete")?.description),
+    /owner or an admin/
+  );
+});
+
 test("a request body is described from the schema the route validates with", () => {
   const operation = doc.paths["/api/auth/register"].post as {
     requestBody?: { content?: Record<string, { schema?: Record<string, unknown> }> };
