@@ -6,22 +6,15 @@ import { ApiError } from "../domain/errors";
 import type { AuthenticatedUser } from "../domain/dto";
 import * as commentRepository from "../repositories/commentRepository";
 import * as userRepository from "../repositories/userRepository";
+import { resolveMentions } from "./mentions";
 import { validate } from "../validation/validate";
 import { createCommentSchema, updateCommentSchema } from "../validation/schemas";
-
-/** @name in the text, resolved against real usernames, each person once. */
-const mentionedUsernames = (text: string): string[] => {
-  const found = text.match(/@([A-Za-z0-9_.-]{2,30})/g) ?? [];
-  return [...new Set(found.map((token) => token.slice(1).toLowerCase()))];
-};
 
 const notifyMentions = async (
   actorId: string,
   comment: { _id: unknown; postId: unknown; text: string }
 ) => {
-  const names = mentionedUsernames(comment.text);
-  if (!names.length) return;
-  const people = await userRepository.findByUsernames(names);
+  const people = await resolveMentions(comment.text);
   for (const person of people) {
     // notify() drops the author's own name, and its upsert means one mention
     // per person per comment however many times they are named.

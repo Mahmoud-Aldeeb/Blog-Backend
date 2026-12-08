@@ -15,27 +15,35 @@ export const findByEmailUnsubToken = (token: string) => User.findOne({ emailUnsu
 export const findIdsByUsername = async (pattern: RegExp): Promise<Types.ObjectId[]> =>
   (await User.find({ username: pattern }).select("_id").lean()).map((user) => user._id);
 
-/** Everyone whose username is in the list, case-insensitively. */
-export const findByUsernames = async (usernames: string[]) => {
-  const patterns = usernames.map(
-    (name) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")
-  );
+/** A name is typed into a regex, so its punctuation has to stay literal. */
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export type MentionCandidate = {
+  _id: Types.ObjectId;
+  username: string;
+  email: string;
+  notificationEmails?: boolean;
+  emailUnsubToken?: string | null;
+};
+
+/**
+ * Everyone whose username starts with one of these words, for @mentions. The
+ * caller picks the longest name the text spells out, so "Mahmoud" and
+ * "Mahmoud Aldeeb" both come back for "@Mahmoud Aldeeb".
+ */
+export const findByUsernamePrefixes = async (
+  prefixes: string[]
+): Promise<MentionCandidate[]> => {
+  if (!prefixes.length) return [];
+  const patterns = prefixes.map((prefix) => new RegExp(`^${literal(prefix)}`, "i"));
   return User.find({ username: { $in: patterns } })
     .select("username email notificationEmails emailUnsubToken")
-    .lean<
-      {
-        _id: Types.ObjectId;
-        username: string;
-        email: string;
-        notificationEmails?: boolean;
-        emailUnsubToken?: string | null;
-      }[]
-    >();
+    .lean<MentionCandidate[]>();
 };
 
 /** A few usernames that start with what someone typed, for @mentions. */
 export const findUsernamesStartingWith = async (fragment: string, limit: number) => {
-  const pattern = new RegExp(`^${fragment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+  const pattern = new RegExp(`^${literal(fragment)}`, "i");
   return await User.find({ username: pattern })
     .select("username profilePhoto")
     .limit(limit)

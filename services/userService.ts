@@ -128,12 +128,20 @@ export const deleteAccount = async (id: string) => {
 
 /** Six names at most: enough to choose from, short enough to read. */
 export const searchUsernames = async (fragment: string) => {
-  const people = await userRepository.findUsernamesStartingWith(fragment.slice(0, 30), 6);
-  return people.map((person) => ({
-    _id: person._id,
-    username: person.username,
-    profilePhoto: person.profilePhoto,
-  }));
+  const typed = fragment.trim().slice(0, 100);
+  const people = await userRepository.findUsernamesStartingWith(typed, 6);
+  const wanted = typed.toLowerCase();
+  // The name typed out in full comes first, and everyone else who starts the
+  // same way stays on the list, so two people sharing a first name are both
+  // there to pick from instead of one of them being chosen silently.
+  const rank = (username: string) => (username.toLowerCase() === wanted ? 0 : 1);
+  return people
+    .map((person) => ({
+      _id: person._id,
+      username: person.username,
+      profilePhoto: person.profilePhoto,
+    }))
+    .sort((a, b) => rank(a.username) - rank(b.username) || a.username.localeCompare(b.username));
 };
 
 export const follow = async (meId: string, targetId: string) => {
