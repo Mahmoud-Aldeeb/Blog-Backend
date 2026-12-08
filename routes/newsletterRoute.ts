@@ -4,6 +4,7 @@ import {
   listSubscribersCtrl,
   subscribeCtrl,
   unsubscribeCtrl,
+  unsubscribeStatusCtrl,
   queueSendCtrl,
   runBatchCtrl,
   listSendsCtrl,
@@ -24,8 +25,8 @@ router.route("/subscribe").post(subscribeLimiter, subscribeCtrl);
 // /api/newsletter/confirm/:token
 router.route("/confirm/:token").get(confirmCtrl);
 
-// /api/newsletter/unsubscribe/:token
-router.route("/unsubscribe/:token").get(unsubscribeCtrl);
+// /api/newsletter/unsubscribe/:token — GET reads, POST leaves the list
+router.route("/unsubscribe/:token").get(unsubscribeStatusCtrl).post(unsubscribeCtrl);
 
 // /api/newsletter/send/:postId and /api/newsletter/send/:sendId/batch
 router.route("/send/:postId").post(verifyTokenAndAdmin, queueSendCtrl);

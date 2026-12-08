@@ -17,6 +17,7 @@ import categoriesRoute from "./routes/categoriesRoute";
 import passwordRoute from "./routes/passwordRoute";
 import notificationsRoute from "./routes/notificationsRoute";
 import newsletterRoute from "./routes/newsletterRoute";
+import docsRoute from "./routes/docsRoute";
 
 /**
  * The Express app, wired but not listening: index.ts starts it locally and the
@@ -77,11 +78,14 @@ app.use("/api/password", passwordRoute);
 app.use("/api/notifications", notificationsRoute);
 app.use("/api/newsletter", newsletterRoute);
 
+// The API description, read from the routers themselves (see docs/openapi.ts).
+app.use("/api-docs", docsRoute);
+
 app.get("/", (req, res) => {
   res.json({
     message: "🚀 Blog API Server is Running!",
     version: "1.0.0",
-    documentation: "Available at /api-docs (if configured)",
+    documentation: "Available at /api-docs",
     endpoints: {
       auth: {
         login: "POST /api/auth/login",

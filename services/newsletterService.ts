@@ -89,10 +89,27 @@ export const confirm = async (token: string) => {
   return { email: row.email, status: "confirmed" as const };
 };
 
-/** Works from any message ever sent, and more than once. */
+/**
+ * What the link in an email points at, without changing anything. A mail
+ * scanner or a link preview opens that link the moment the message arrives, so
+ * a bare GET has to stay a read: it says whether the link is good, and never
+ * whose address it belongs to.
+ */
+export const unsubscribeStatus = async (token: string) => {
+  const row = await subscriberRepository.findByUnsubscribeToken(token);
+  if (!row) return { status: "unknown" as const };
+  if (row.status === "unsubscribed") return { status: "unsubscribed" as const };
+  return { status: "confirm" as const };
+};
+
+/**
+ * The confirm button: this address leaves the list. Works from any message
+ * ever sent, and answering twice changes nothing. The answer carries no
+ * address, so a forwarded link cannot be used to read one.
+ */
 export const unsubscribe = async (token: string) => {
   const row = await subscriberRepository.findByUnsubscribeToken(token);
-  if (!row) throw ApiError.badRequest("This unsubscribe link is not valid.");
+  if (!row) return { status: "unknown" as const };
 
   if (row.status !== "unsubscribed") {
     await subscriberRepository.update(row._id, {
@@ -101,7 +118,7 @@ export const unsubscribe = async (token: string) => {
       confirmToken: null,
     });
   }
-  return { email: row.email, status: "unsubscribed" as const };
+  return { status: "unsubscribed" as const };
 };
 
 export const list = async (page: number) => {

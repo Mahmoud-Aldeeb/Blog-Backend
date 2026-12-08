@@ -16,6 +16,7 @@
     "utils/**/*.ts",
     "types/**/*.ts",
     "domain/**/*.ts",
+    "docs/**/*.ts",
     "repositories/**/*.ts",
     "services/**/*.ts",
     "validation/**/*.ts"

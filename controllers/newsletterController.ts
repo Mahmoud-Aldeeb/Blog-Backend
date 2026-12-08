@@ -16,7 +16,16 @@ export const confirmCtrl = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json(await newsletterService.confirm(param(req, "token")));
 });
 
-/** GET /api/newsletter/unsubscribe/:token — public, from any email */
+/**
+ * GET /api/newsletter/unsubscribe/:token — public, from the email.
+ * A read only: it says whether the link is good and changes nothing, so mail
+ * scanners and link previews are harmless.
+ */
+export const unsubscribeStatusCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await newsletterService.unsubscribeStatus(param(req, "token")));
+});
+
+/** POST /api/newsletter/unsubscribe/:token — public, the confirm button */
 export const unsubscribeCtrl = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json(await newsletterService.unsubscribe(param(req, "token")));
 });
