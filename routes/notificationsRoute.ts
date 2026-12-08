@@ -5,6 +5,7 @@ import {
   markReadCtrl,
   unreadCountCtrl,
   emailUnsubscribeCtrl,
+  emailUnsubscribeStatusCtrl,
 } from "../controllers/notificationsController";
 import validateObjectId from "../middlewares/validateObjectId";
 import { verifyToken } from "../middlewares/verifyToken";
@@ -14,8 +15,11 @@ const router = Router();
 // /api/notifications
 router.route("/").get(verifyToken, listNotificationsCtrl);
 
-// /api/notifications/email-unsubscribe/:token
-router.route("/email-unsubscribe/:token").get(emailUnsubscribeCtrl);
+// /api/notifications/email-unsubscribe/:token — GET reads, POST turns the emails off
+router
+  .route("/email-unsubscribe/:token")
+  .get(emailUnsubscribeStatusCtrl)
+  .post(emailUnsubscribeCtrl);
 
 // /api/notifications/unread-count
 router.route("/unread-count").get(verifyToken, unreadCountCtrl);

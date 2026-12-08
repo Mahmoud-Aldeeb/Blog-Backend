@@ -12,6 +12,7 @@ import * as mediaService from "./mediaService";
 import { validate } from "../validation/validate";
 import { createPostSchema, updatePostSchema } from "../validation/schemas";
 import type { AuthenticatedUser } from "../domain/dto";
+import { publicAuthor, withPublicAuthor } from "../domain/publicUser";
 import { discardTempFiles } from "./mediaService";
 
 type UploadedFile = Express.Multer.File | undefined;
@@ -32,17 +33,22 @@ const optimizedImageUrl = (url: string): string => {
   }
 };
 
-/** Adds the comment count and the optimised image URL the cards render. */
+/**
+ * Adds the comment count and the optimised image URL the cards render, and
+ * reduces every author to the public fields the cards show.
+ */
 const decorate = async (posts: LeanPost[]) => {
   const counts = await commentRepository.countByPostIds(posts.map((post) => post._id));
-  return posts.map((post) => ({
-    ...post,
-    commentCount: counts.get(String(post._id)) ?? 0,
-    comments: post.comments ?? [],
-    image: post.image
-      ? { ...post.image, optimized_url: optimizedImageUrl(post.image.url) }
-      : post.image,
-  }));
+  return posts.map((post) =>
+    withPublicAuthor({
+      ...post,
+      commentCount: counts.get(String(post._id)) ?? 0,
+      comments: post.comments ?? [],
+      image: post.image
+        ? { ...post.image, optimized_url: optimizedImageUrl(post.image.url) }
+        : post.image,
+    })
+  );
 };
 
 export const listFeed = async (params: {
@@ -134,7 +140,13 @@ export const bookmarkIds = (userId: string) => bookmarkRepository.idsForUser(use
 export const getPost = async (id: string) => {
   const post = await postRepository.findDetailedById(id);
   if (!post) throw ApiError.notFound("Post not found");
-  return post;
+  const plain = post.toObject() as unknown as Record<string, unknown>;
+  const comments = Array.isArray(plain.comments) ? plain.comments : [];
+  return {
+    ...plain,
+    user: publicAuthor(plain.user),
+    comments: comments.map((comment) => withPublicAuthor(comment as { user?: unknown })),
+  };
 };
 
 export const countPosts = (): Promise<number> => postRepository.count();

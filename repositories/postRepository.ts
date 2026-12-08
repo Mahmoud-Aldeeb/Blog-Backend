@@ -1,5 +1,6 @@
 import type { QueryFilter, Types, UpdateQuery } from "mongoose";
 import { Post, type PostDoc } from "../models/Post";
+import { PUBLIC_AUTHOR_SELECT } from "../domain/publicUser";
 
 /** Posts per feed page. The frontend pages the feed by this number. */
 export const FEED_PAGE_SIZE = 6;
@@ -8,7 +9,7 @@ export type LeanPost = PostDoc & { _id: Types.ObjectId };
 
 /** Newest first, with the author attached. */
 export const findFeed = (filter: QueryFilter<PostDoc>): Promise<LeanPost[]> =>
-  Post.find(filter).sort({ createdAt: -1 }).populate("user", "-password").lean<LeanPost[]>();
+  Post.find(filter).sort({ createdAt: -1 }).populate("user", PUBLIC_AUTHOR_SELECT).lean<LeanPost[]>();
 
 export const findFeedPage = (
   filter: QueryFilter<PostDoc>,
@@ -19,7 +20,7 @@ export const findFeedPage = (
     .sort({ createdAt: -1 })
     .skip(skip)
     .limit(limit)
-    .populate("user", "-password")
+    .populate("user", PUBLIC_AUTHOR_SELECT)
     .lean<LeanPost[]>();
 
 export const findById = (id: string) => Post.findById(id);
@@ -29,7 +30,7 @@ export const findByIdLean = (id: string): Promise<LeanPost | null> =>
 
 export const findDetailedById = (id: string) =>
   Post.findById(id)
-    .populate("user", "-password")
+    .populate("user", PUBLIC_AUTHOR_SELECT)
     // populate each comment's author so the comment shows the author's current
     // profile photo instead of the URL copied when the comment was written
     .populate({
@@ -52,7 +53,7 @@ export const updateById = (id: string, update: UpdateQuery<PostDoc>) =>
   Post.findByIdAndUpdate(id, update, { new: true });
 
 export const updateAndPopulateAuthor = (id: string, update: UpdateQuery<PostDoc>) =>
-  Post.findByIdAndUpdate(id, update, { new: true }).populate("user", "-password");
+  Post.findByIdAndUpdate(id, update, { new: true }).populate("user", PUBLIC_AUTHOR_SELECT);
 
 export const deleteById = (id: string) => Post.findByIdAndDelete(id);
 

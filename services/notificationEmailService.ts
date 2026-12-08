@@ -48,10 +48,21 @@ export const sendCommentEmail = async (input: CommentEmail): Promise<void> => {
   }
 };
 
-/** One click from any email: these emails stop, the app notifications stay. */
+/**
+ * Which link this is, without changing anything. A mail scanner or a link
+ * preview opens the link the moment the email arrives, so a bare GET has to
+ * stay a read.
+ */
+export const unsubscribeStatus = async (token: string) => {
+  const reader = await userRepository.findByEmailUnsubToken(token);
+  if (!reader) return { status: "unknown" as const };
+  return { status: "confirm" as const };
+};
+
+/** The confirm button: these emails stop, the app notifications stay. */
 export const unsubscribeEmails = async (token: string) => {
   const reader = await userRepository.findByEmailUnsubToken(token);
   if (!reader) return { status: "unknown" as const };
   await userRepository.updateById(String(reader._id), { $set: { notificationEmails: false } });
-  return { status: "off" as const, email: reader.email };
+  return { status: "off" as const };
 };

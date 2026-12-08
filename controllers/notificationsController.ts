@@ -12,7 +12,16 @@ export const listNotificationsCtrl = asyncHandler(async (req: Request, res: Resp
   res.status(200).json(await notificationService.list(req.user._id, page));
 });
 
-/** GET /api/notifications/email-unsubscribe/:token — public, from the email */
+/**
+ * GET /api/notifications/email-unsubscribe/:token — public, from the email.
+ * A read only: it says whether the link is good, never who it belongs to, and
+ * changes nothing, so scanners and link previews are harmless.
+ */
+export const emailUnsubscribeStatusCtrl = asyncHandler(async (req: Request, res: Response) => {
+  res.status(200).json(await notificationEmailService.unsubscribeStatus(param(req, "token")));
+});
+
+/** POST /api/notifications/email-unsubscribe/:token — public, the confirm button */
 export const emailUnsubscribeCtrl = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json(await notificationEmailService.unsubscribeEmails(param(req, "token")));
 });

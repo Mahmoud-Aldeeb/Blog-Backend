@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import type { Types } from "mongoose";
 import { ApiError, errorMessage } from "../domain/errors";
 import type { AuthenticatedUser } from "../domain/dto";
+import { publicAuthor } from "../domain/publicUser";
 import * as userRepository from "../repositories/userRepository";
 import * as postRepository from "../repositories/postRepository";
 import * as commentRepository from "../repositories/commentRepository";
@@ -30,6 +31,28 @@ export const listProfiles = async () => {
   });
 };
 
+/**
+ * What a profile page may show: the public author fields, the counts and the
+ * writer's posts. The email, the unsubscribe token and the Google ids stay out
+ * even though the query reads the whole document.
+ */
+export const publicProfile = (
+  user: Record<string, unknown>,
+  posts: Array<Record<string, unknown> & { commentCount: number }>,
+  followersCount: number
+) => ({
+  ...(publicAuthor(user) ?? {}),
+  createdAt: user.createdAt,
+  isAdmin: user.isAdmin,
+  isAccountVerified: user.isAccountVerified,
+  authMethod: user.authMethod,
+  fullName: user.fullName,
+  posts,
+  repliesReceived: posts.reduce((total, post) => total + post.commentCount, 0),
+  followersCount,
+  followingCount: Array.isArray(user.following) ? user.following.length : 0,
+});
+
 export const getProfile = async (id: string) => {
   const user = await userRepository.findByIdWithPosts(id);
   if (!user) throw ApiError.notFound("User not found");
@@ -46,15 +69,13 @@ export const getProfile = async (id: string) => {
     commentCount: counts.get(String(post._id)) ?? 0,
   }));
 
-  const payload = user.toObject();
-  payload.posts = withCounts as unknown[];
-  payload.repliesReceived = withCounts.reduce((total, post) => total + post.commentCount, 0);
   // Counts only. The full follow list is served by the followers and following
   // endpoints, not inside every profile payload.
-  payload.followersCount = await userRepository.countFollowers(id);
-  payload.followingCount = (user.following ?? []).length;
-  delete payload.following;
-  return payload;
+  return publicProfile(
+    user.toObject() as unknown as Record<string, unknown>,
+    withCounts,
+    await userRepository.countFollowers(id)
+  );
 };
 
 export const updateProfile = async (id: string, body: unknown) => {

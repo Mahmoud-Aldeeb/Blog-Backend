@@ -1,5 +1,6 @@
 import type { Types } from "mongoose";
 import { Bookmark, type BookmarkDoc } from "../models/Bookmark";
+import { PUBLIC_AUTHOR_SELECT } from "../domain/publicUser";
 
 export const findOne = (user: string, post: string) => Bookmark.findOne({ user, post });
 
@@ -22,7 +23,7 @@ export const findPage = (user: string, skip: number, limit: number): Promise<Boo
     .sort({ createdAt: -1 })
     .skip(skip)
     .limit(limit)
-    .populate({ path: "post", populate: { path: "user", select: "-password" } })
+    .populate({ path: "post", populate: { path: "user", select: PUBLIC_AUTHOR_SELECT } })
     .lean<BookmarkRow[]>();
 
 export const countForUser = (user: string) => Bookmark.countDocuments({ user });

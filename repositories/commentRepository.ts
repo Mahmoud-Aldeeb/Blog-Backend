@@ -1,5 +1,6 @@
 import type { Types } from "mongoose";
 import { Comment, type CommentDoc } from "../models/Comment";
+import { PUBLIC_AUTHOR_SELECT } from "../domain/publicUser";
 
 export type LeanComment = CommentDoc & { _id: Types.ObjectId };
 
@@ -13,7 +14,7 @@ export const findByIdLean = (id: string): Promise<LeanComment | null> =>
 export const findLikedBy = (id: string) =>
   Comment.findById(id).select("likes").lean<{ likes?: Types.ObjectId[] } | null>();
 
-export const findAllWithAuthor = () => Comment.find().populate("user", "-password");
+export const findAllWithAuthor = () => Comment.find().populate("user", PUBLIC_AUTHOR_SELECT);
 
 export const updateText = (id: string, text: string) =>
   Comment.findByIdAndUpdate(id, { $set: { text } }, { new: true });
